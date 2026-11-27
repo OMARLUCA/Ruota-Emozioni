@@ -1,0 +1,918 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Ruota delle Emozioni</title>
+<meta name="description" content="Riconosci, capisci e annota le tue emozioni.">
+<meta name="theme-color" content="#f6f4f0" id="metaTheme">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Emozioni">
+<link rel="manifest" id="manifestLink">
+<link rel="apple-touch-icon" id="appleIcon">
+<link rel="icon" id="favIcon">
+<style>
+:root{
+  --bg:#f6f4f0; --card:#ffffff; --fg:#22252b; --muted:#5f6672; --line:#e4e0d8;
+  --accent:#3f7f78; --accent-fg:#ffffff; --soft:#efece6; --danger:#b4473f;
+  --shadow:0 2px 10px rgba(30,30,40,.06);
+  --radius:18px;
+  --nav-h:72px;
+  color-scheme:light;
+}
+html[data-theme="dark"]{
+  --bg:#15181d; --card:#1f232a; --fg:#eceef1; --muted:#a3aab5; --line:#2e333c;
+  --accent:#6cc0b6; --accent-fg:#0e1a19; --soft:#272c34; --danger:#e07a71;
+  --shadow:0 2px 12px rgba(0,0,0,.35);
+  color-scheme:dark;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0;background:var(--bg);color:var(--fg)}
+body{
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+  font-size:18px;line-height:1.45;
+  padding-bottom:calc(var(--nav-h) + env(safe-area-inset-bottom) + 12px);
+  min-height:100vh;
+}
+button,input,textarea,select{font:inherit;color:inherit}
+button{cursor:pointer}
+.wrap{max-width:560px;margin:0 auto;padding:16px 16px 8px}
+header.top{
+  display:flex;align-items:center;justify-content:space-between;
+  padding:calc(env(safe-area-inset-top) + 10px) 16px 6px;max-width:560px;margin:0 auto;
+}
+header.top h1{font-size:22px;margin:0;font-weight:700;letter-spacing:.2px}
+.sub{color:var(--muted);font-size:16px;margin:2px 0 0}
+.card{background:var(--card);border-radius:var(--radius);padding:18px;box-shadow:var(--shadow);margin:0 0 14px;border:1px solid var(--line)}
+h2{font-size:24px;margin:4px 0 6px}
+h3{font-size:19px;margin:0 0 10px}
+.btn{
+  display:flex;align-items:center;justify-content:center;gap:8px;
+  min-height:56px;padding:12px 18px;border-radius:16px;border:1px solid var(--line);
+  background:var(--soft);font-size:18px;font-weight:600;width:100%;
+}
+.btn.primary{background:var(--accent);color:var(--accent-fg);border-color:transparent}
+.btn.ghost{background:transparent}
+.btn.danger{color:var(--danger)}
+.btn:disabled{opacity:.45}
+.row{display:flex;gap:10px}
+.row > *{flex:1}
+.stack > * + *{margin-top:10px}
+.muted{color:var(--muted)}
+.small{font-size:15px}
+.hidden{display:none!important}
+
+/* Ruota */
+.wheel-box{position:relative;width:100%;max-width:440px;margin:0 auto}
+svg.wheel{width:100%;height:auto;display:block;touch-action:manipulation;user-select:none;-webkit-user-select:none}
+svg.wheel path{cursor:pointer;transition:opacity .2s}
+svg.wheel text{pointer-events:none;font-weight:650;fill:#1d2026}
+.word-title{font-size:30px;font-weight:750;margin:0;line-height:1.15}
+.word-def{font-size:20px;margin:8px 0 0}
+.chip{
+  display:inline-flex;align-items:center;gap:8px;padding:6px 12px;border-radius:999px;
+  font-size:15px;font-weight:600;background:var(--soft);
+}
+.dot{width:14px;height:14px;border-radius:50%;display:inline-block;flex:none}
+.choices{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+.choice{
+  min-height:58px;border-radius:16px;border:2px solid transparent;padding:10px 12px;
+  font-size:18px;font-weight:650;text-align:left;color:#1d2026;
+}
+.choice.sel{border-color:var(--fg)}
+.choice small{display:block;font-weight:400;font-size:14px;opacity:.85;line-height:1.3;margin-top:2px}
+
+/* Percorso */
+.flow{position:fixed;inset:0;background:var(--bg);z-index:50;overflow-y:auto;
+  padding:calc(env(safe-area-inset-top) + 8px) 0 calc(env(safe-area-inset-bottom) + 110px)}
+.flow-head{display:flex;align-items:center;gap:10px;max-width:560px;margin:0 auto;padding:6px 16px}
+.icon-btn{width:52px;height:52px;border-radius:50%;border:1px solid var(--line);background:var(--card);font-size:24px;display:flex;align-items:center;justify-content:center;flex:none}
+.steps{display:flex;gap:6px;flex:1}
+.steps span{flex:1;height:6px;border-radius:3px;background:var(--line)}
+.steps span.on{background:var(--accent)}
+.flow-foot{position:fixed;left:0;right:0;bottom:0;background:var(--bg);border-top:1px solid var(--line);
+  padding:12px 16px calc(env(safe-area-inset-bottom) + 12px);z-index:51}
+.flow-foot .inner{max-width:560px;margin:0 auto;display:flex;gap:10px}
+.flow-foot .btn{flex:1}
+.q{font-size:26px;font-weight:750;margin:6px 0 4px;line-height:1.2}
+textarea{width:100%;min-height:120px;border-radius:16px;border:1px solid var(--line);background:var(--card);padding:14px;font-size:18px;resize:vertical}
+textarea:focus,input:focus{outline:2px solid var(--accent);outline-offset:1px}
+.tags{display:flex;flex-wrap:wrap;gap:10px}
+.tag{
+  min-height:50px;padding:10px 16px;border-radius:999px;border:2px solid var(--line);
+  background:var(--card);font-size:17px;font-weight:600;
+}
+.tag.sel{background:var(--accent);color:var(--accent-fg);border-color:var(--accent)}
+.intensity{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
+.intensity button{
+  min-height:68px;border-radius:16px;border:2px solid var(--line);background:var(--card);
+  font-size:22px;font-weight:750;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.1
+}
+.intensity button small{font-size:12px;font-weight:500;margin-top:3px;color:var(--muted)}
+.intensity button.sel{background:var(--accent);color:var(--accent-fg);border-color:var(--accent)}
+.intensity button.sel small{color:var(--accent-fg)}
+.suggest{display:flex;flex-direction:column;gap:8px}
+.suggest button{
+  text-align:left;border-radius:14px;padding:10px 14px;border:2px solid transparent;min-height:54px;color:#1d2026;font-size:17px
+}
+.suggest button b{font-size:18px}
+.suggest button.sel{border-color:var(--fg)}
+
+/* Diario */
+.day-h{font-size:16px;font-weight:700;color:var(--muted);margin:18px 4px 8px;text-transform:capitalize}
+.entry{display:flex;gap:12px;align-items:flex-start}
+.entry .bar{width:8px;align-self:stretch;border-radius:4px;flex:none}
+.entry .body{flex:1;min-width:0}
+.entry .w{font-size:21px;font-weight:700}
+.entry .meta{font-size:15px;color:var(--muted)}
+.entry .note{margin-top:6px;font-size:17px;white-space:pre-wrap;word-wrap:break-word}
+.entry .del{background:none;border:none;color:var(--muted);font-size:15px;padding:8px;min-height:44px}
+.pips{display:inline-flex;gap:3px;vertical-align:middle}
+.pips i{width:9px;height:9px;border-radius:50%;background:var(--line);display:inline-block}
+.pips i.on{background:var(--fg)}
+
+/* Riepilogo */
+.seg{display:flex;background:var(--soft);border-radius:16px;padding:4px;gap:4px}
+.seg button{flex:1;min-height:50px;border:none;border-radius:12px;background:transparent;font-weight:650;font-size:17px}
+.seg button.on{background:var(--card);box-shadow:var(--shadow)}
+.period{display:flex;align-items:center;gap:10px;margin:12px 0}
+.period .lbl{flex:1;text-align:center;font-weight:650;font-size:17px}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.stat{background:var(--soft);border-radius:14px;padding:12px}
+.stat .n{font-size:30px;font-weight:750;line-height:1.1}
+.stat .l{font-size:14px;color:var(--muted)}
+.hbar{display:flex;align-items:center;gap:10px;margin:8px 0;font-size:16px}
+.hbar .name{width:108px;flex:none;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hbar .track{flex:1;height:14px;background:transparent;position:relative}
+.hbar .fill{height:14px;border-radius:0 4px 4px 0;min-width:4px}
+.hbar .val{width:34px;text-align:right;font-variant-numeric:tabular-nums;flex:none}
+.chart{width:100%;height:auto;display:block}
+.chart text{fill:var(--muted);font-size:11px}
+.tip{position:absolute;pointer-events:none;background:var(--fg);color:var(--bg);padding:6px 10px;border-radius:10px;font-size:14px;white-space:nowrap;transform:translate(-50%,-115%)}
+.empty{text-align:center;color:var(--muted);padding:26px 10px}
+.out{min-height:220px;font-size:16px}
+
+/* Nav */
+nav.tabs{
+  position:fixed;left:0;right:0;bottom:0;z-index:40;background:var(--card);border-top:1px solid var(--line);
+  padding:6px 8px calc(env(safe-area-inset-bottom) + 6px);
+}
+nav.tabs .inner{max-width:560px;margin:0 auto;display:flex;gap:4px}
+nav.tabs button{
+  flex:1;min-height:60px;border:none;background:transparent;border-radius:14px;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:13px;font-weight:600;color:var(--muted)
+}
+nav.tabs button svg{width:26px;height:26px}
+nav.tabs button.on{color:var(--fg);background:var(--soft)}
+.toast{position:fixed;left:50%;bottom:calc(var(--nav-h) + env(safe-area-inset-bottom) + 20px);transform:translateX(-50%);
+  background:var(--fg);color:var(--bg);padding:12px 18px;border-radius:14px;font-size:16px;z-index:100;opacity:0;transition:opacity .25s;pointer-events:none;max-width:90vw;text-align:center}
+.toast.on{opacity:1}
+label.lab{display:block;font-weight:650;margin:0 0 6px}
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div>
+    <h1 id="pageTitle">Cosa senti?</h1>
+    <p class="sub" id="pageSub">Tocca un'emozione al centro della ruota</p>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <!-- RUOTA -->
+  <section id="view-ruota">
+    <div class="wheel-box">
+      <svg class="wheel" id="wheel" viewBox="-212 -212 424 424" role="img" aria-label="Ruota delle emozioni"></svg>
+    </div>
+    <div class="card" id="wordPanel" style="margin-top:10px">
+      <div id="panelEmpty">
+        <p class="word-def" style="margin:0">Parti dal centro: scegli l'emozione più vicina a quello che senti. Poi scendi verso le parole più precise.</p>
+      </div>
+      <div id="panelWord" class="hidden">
+        <span class="chip" id="wChip"><span class="dot" id="wDot"></span><span id="wFam"></span></span>
+        <p class="word-title" id="wTitle" style="margin-top:10px"></p>
+        <p class="word-def" id="wDef"></p>
+        <div id="childLabel" class="muted small" style="margin-top:14px"></div>
+        <div class="choices" id="childBtns"></div>
+        <div class="stack" style="margin-top:16px">
+          <button class="btn primary" id="btnUse">Sì, è questa. Continua →</button>
+          <button class="btn ghost" id="btnReset">Ricomincia dalla ruota</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- DIARIO -->
+  <section id="view-diario" class="hidden">
+    <div id="diaryList"></div>
+    <div class="card stack">
+      <h3>I tuoi dati</h3>
+      <p class="muted small" style="margin:0">Il diario resta solo su questo telefono. Puoi salvarne una copia o recuperarla.</p>
+      <button class="btn" id="btnExport">⬇︎ Esporta diario (JSON)</button>
+      <button class="btn" id="btnImport">⬆︎ Importa diario (JSON)</button>
+      <input type="file" id="fileImport" accept="application/json,.json" class="hidden">
+    </div>
+  </section>
+
+  <!-- RIEPILOGO -->
+  <section id="view-riepilogo" class="hidden">
+    <div class="seg" role="tablist">
+      <button id="segW" class="on">Settimana</button>
+      <button id="segM">Mese</button>
+    </div>
+    <div class="period">
+      <button class="icon-btn" id="prevP" aria-label="Periodo precedente">‹</button>
+      <div class="lbl" id="periodLbl"></div>
+      <button class="icon-btn" id="nextP" aria-label="Periodo successivo">›</button>
+    </div>
+    <div id="sumBody"></div>
+  </section>
+
+  <!-- IMPOSTAZIONI -->
+  <section id="view-opzioni" class="hidden">
+    <div class="card stack">
+      <h3>Aspetto</h3>
+      <div class="seg" id="themeSeg">
+        <button data-t="auto">Automatico</button>
+        <button data-t="light">Chiaro</button>
+        <button data-t="dark">Scuro</button>
+      </div>
+    </div>
+    <div class="card stack">
+      <h3>Come si usa</h3>
+      <p style="margin:0">1. Sulla ruota scegli l'emozione al centro, poi la sfumatura più precisa.</p>
+      <p style="margin:0">2. Rispondi alle domande: perché lo senti e di cosa avresti bisogno.</p>
+      <p style="margin:0">3. Salva nel diario. Nel riepilogo vedi come vanno le settimane e i mesi.</p>
+      <p class="muted small" style="margin:0">Non esistono emozioni giuste o sbagliate: dare un nome a quello che senti è già un passo.</p>
+    </div>
+    <div class="card stack">
+      <h3>Cancella tutto</h3>
+      <p class="muted small" style="margin:0">Elimina tutte le registrazioni da questo telefono. Esporta prima una copia se vuoi conservarle.</p>
+      <button class="btn danger" id="btnWipe">Cancella il diario</button>
+    </div>
+  </section>
+</main>
+
+<!-- PERCORSO GUIDATO -->
+<div class="flow hidden" id="flow" aria-modal="true" role="dialog">
+  <div class="flow-head">
+    <button class="icon-btn" id="flowClose" aria-label="Chiudi">✕</button>
+    <div class="steps" id="flowSteps"></div>
+  </div>
+  <div class="wrap" id="flowBody"></div>
+  <div class="flow-foot">
+    <div class="inner">
+      <button class="btn" id="flowBack">← Indietro</button>
+      <button class="btn primary" id="flowNext">Avanti →</button>
+    </div>
+  </div>
+</div>
+
+<nav class="tabs">
+  <div class="inner">
+    <button data-v="ruota" class="on" aria-label="Ruota">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3.5"/><path d="M12 3v5.5M12 15.5V21M3 12h5.5M15.5 12H21"/></svg>Ruota
+    </button>
+    <button data-v="diario" aria-label="Diario">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z"/><path d="M5 17a3 3 0 0 1 3-3h11"/></svg>Diario
+    </button>
+    <button data-v="riepilogo" aria-label="Riepilogo">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Riepilogo
+    </button>
+    <button data-v="opzioni" aria-label="Opzioni">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>Opzioni
+    </button>
+  </div>
+</nav>
+
+<div class="toast" id="toast"></div>
+
+<script>
+"use strict";
+/* =========================================================
+   DATI: famiglie, sfumature, definizioni
+   ========================================================= */
+const FAMIGLIE = [
+ { k:"felice", n:"Felice", c:"#F2C14E", d:"Ti senti bene e le cose vanno come speravi.", s:[
+   {n:"Gioioso", d:"Qualcosa di bello ti riempie e ti viene da sorridere.", t:[
+     {n:"Entusiasta", d:"Non vedi l'ora di iniziare una cosa che ti piace."},
+     {n:"Euforico", d:"Una bella notizia ti fa sentire leggero e pieno di energia."}]},
+   {n:"Grato", d:"Qualcuno ha fatto qualcosa di buono per te e lo apprezzi.", t:[
+     {n:"Riconoscente", d:"Ripensi a chi ti ha aiutato e vorresti ringraziarlo."},
+     {n:"Commosso", d:"Un gesto gentile ti tocca così tanto che ti si stringe la gola."}]},
+   {n:"Orgoglioso", d:"Hai fatto qualcosa di cui vai fiero.", t:[
+     {n:"Soddisfatto", d:"Hai finito un lavoro e ti è venuto bene."},
+     {n:"Realizzato", d:"Senti che stai facendo quello che conta davvero per te."}]},
+   {n:"Ottimista", d:"Pensi che le cose andranno bene.", t:[
+     {n:"Fiducioso", d:"Domani hai un appuntamento importante e pensi di potercela fare."},
+     {n:"Speranzoso", d:"Il momento è difficile, ma vedi una possibilità che migliori."}]}
+ ]},
+ { k:"triste", n:"Triste", c:"#6E9BEF", d:"Hai perso qualcosa o qualcosa non è andato come volevi.", s:[
+   {n:"Solo", d:"Vorresti qualcuno vicino e non c'è.", t:[
+     {n:"Isolato", d:"Gli altri sono insieme e tu ti senti tagliato fuori."},
+     {n:"Abbandonato", d:"Una persona su cui contavi si è allontanata."}]},
+   {n:"Deluso", d:"Ti aspettavi qualcosa e non è arrivato.", t:[
+     {n:"Amareggiato", d:"Hai dato tanto e hai ricevuto poco in cambio."},
+     {n:"Disilluso", d:"Credevi in qualcosa e ora hai smesso di crederci."}]},
+   {n:"Abbattuto", d:"Ti senti senza forze e senza voglia di fare.", t:[
+     {n:"Scoraggiato", d:"Hai provato più volte e ti viene voglia di arrenderti."},
+     {n:"Sconfortato", d:"Ti sembra che niente possa andare meglio."}]},
+   {n:"Malinconico", d:"Ripensi a qualcosa che non c'è più.", t:[
+     {n:"Nostalgico", d:"Guardi vecchie foto e ti manca quel periodo."},
+     {n:"Addolorato", d:"Hai perso una persona o una cosa importante e fa male."}]}
+ ]},
+ { k:"arrabbiato", n:"Arrabbiato", c:"#EE7A6D", d:"Qualcosa ti sembra ingiusto o ti impedisce di fare quello che vuoi.", s:[
+   {n:"Frustrato", d:"Ti impegni e non vedi i risultati.", t:[
+     {n:"Impaziente", d:"Aspetti da tanto e le cose non si muovono."},
+     {n:"Bloccato", d:"Vuoi andare avanti ma qualcosa ti ferma ogni volta."}]},
+   {n:"Irritato", d:"Piccole cose ti danno fastidio più del solito.", t:[
+     {n:"Infastidito", d:"Qualcuno continua a interromperti mentre sei concentrato."},
+     {n:"Nervoso", d:"Sei teso e basta poco per farti scattare."}]},
+   {n:"Offeso", d:"Qualcuno ti ha trattato in un modo che ti ha ferito.", t:[
+     {n:"Umiliato", d:"Ti hanno messo in ridicolo davanti agli altri."},
+     {n:"Non rispettato", d:"I tuoi spazi o le tue regole sono stati ignorati."}]},
+   {n:"Indignato", d:"Vedi un'ingiustizia e non riesci ad accettarla.", t:[
+     {n:"Furioso", d:"La rabbia è così forte che fai fatica a controllarla."},
+     {n:"Risentito", d:"Ripensi a un torto subito e la rabbia torna su."}]}
+ ]},
+ { k:"impaurito", n:"Impaurito", c:"#A98BE0", d:"Senti che qualcosa di brutto potrebbe succedere.", s:[
+   {n:"Ansioso", d:"Ti preoccupi per qualcosa che deve ancora succedere.", t:[
+     {n:"Preoccupato", d:"Continui a pensare a come andrà una cosa importante."},
+     {n:"Agitato", d:"Il cuore batte forte e non riesci a stare fermo."}]},
+   {n:"Insicuro", d:"Non sei sicuro di essere all'altezza.", t:[
+     {n:"Inadeguato", d:"Ti sembra che gli altri siano più capaci di te."},
+     {n:"Esitante", d:"Vorresti decidere, ma hai paura di sbagliare."}]},
+   {n:"Spaventato", d:"Senti un pericolo vicino, reale o possibile.", t:[
+     {n:"Terrorizzato", d:"La paura è così forte che ti blocca."},
+     {n:"Allarmato", d:"Una notizia improvvisa ti mette subito in allerta."}]},
+   {n:"Vulnerabile", d:"Ti senti esposto e facile da ferire.", t:[
+     {n:"Indifeso", d:"Senti di non avere modo di proteggerti."},
+     {n:"Fragile", d:"Basta una parola per farti stare male."}]}
+ ]},
+ { k:"sorpreso", n:"Sorpreso", c:"#F4A660", d:"È successo qualcosa che non ti aspettavi.", s:[
+   {n:"Stupito", d:"Vedi qualcosa di inaspettato e resti a bocca aperta.", t:[
+     {n:"Meravigliato", d:"Qualcosa di bello ti lascia senza parole."},
+     {n:"Incredulo", d:"Una notizia ti sembra così strana che non ci credi."}]},
+   {n:"Confuso", d:"Non riesci a capire cosa sta succedendo.", t:[
+     {n:"Disorientato", d:"Le cose sono cambiate e non sai più come muoverti."},
+     {n:"Perplesso", d:"Qualcuno ti dice una cosa che non ti torna."}]},
+   {n:"Scosso", d:"Un fatto improvviso ti ha turbato.", t:[
+     {n:"Sconvolto", d:"È successa una cosa grave e fai fatica a riprenderti."},
+     {n:"Spiazzato", d:"Ti hanno detto qualcosa e non sai come prenderla."}]},
+   {n:"Curioso", d:"Qualcosa di nuovo attira la tua attenzione.", t:[
+     {n:"Interessato", d:"Vuoi saperne di più su una cosa che hai appena scoperto."},
+     {n:"Elettrizzato", d:"Una novità ti dà la carica e vuoi vedere come va a finire."}]}
+ ]},
+ { k:"disgustato", n:"Disgustato", c:"#9CC069", d:"Qualcosa ti sembra sgradevole e vorresti allontanarlo.", s:[
+   {n:"Critico", d:"Giudichi male quello che qualcuno ha fatto.", t:[
+     {n:"Sprezzante", d:"Guardi qualcuno dall'alto in basso per come si comporta."},
+     {n:"Scettico", d:"Non ti fidi di quello che ti stanno dicendo."}]},
+   {n:"Nauseato", d:"Qualcosa ti fa venire il voltastomaco.", t:[
+     {n:"Schifato", d:"Vedi qualcosa di sporco o sgradevole e ti giri dall'altra parte."},
+     {n:"Respinto", d:"Senti il bisogno fisico di allontanarti da qualcosa."}]},
+   {n:"Stufo", d:"Ne hai abbastanza di una situazione che si ripete.", t:[
+     {n:"Saturo", d:"Hai sentito la stessa lamentela troppe volte."},
+     {n:"Insofferente", d:"Non sopporti più una persona o un'abitudine."}]},
+   {n:"Imbarazzato", d:"Ti senti a disagio per come appari agli altri.", t:[
+     {n:"Mortificato", d:"Hai fatto una brutta figura e vorresti sparire."},
+     {n:"Colpevole", d:"Hai fatto qualcosa che va contro i tuoi valori."}]}
+ ]},
+ { k:"forte", n:"Forte", c:"#E58BB5", d:"Ti senti capace e con l'energia per affrontare le cose.", s:[
+   {n:"Sicuro", d:"Sai cosa vuoi e come ottenerlo.", t:[
+     {n:"Determinato", d:"Hai preso una decisione e niente ti ferma."},
+     {n:"Coraggioso", d:"Hai paura, ma lo fai lo stesso."}]},
+   {n:"Apprezzato", d:"Gli altri riconoscono il tuo valore.", t:[
+     {n:"Stimato", d:"Ti chiedono un consiglio perché si fidano di te."},
+     {n:"Rispettato", d:"Le tue opinioni vengono ascoltate e considerate."}]},
+   {n:"Capace", d:"Senti di avere quello che serve per farcela.", t:[
+     {n:"Competente", d:"Sai fare bene il tuo lavoro e te ne rendi conto."},
+     {n:"Creativo", d:"Ti vengono idee nuove e hai voglia di metterle in pratica."}]},
+   {n:"Importante", d:"Senti che quello che fai conta per qualcuno.", t:[
+     {n:"Utile", d:"Hai aiutato qualcuno e hai fatto la differenza."},
+     {n:"Valorizzato", d:"Ti hanno affidato una responsabilità perché credono in te."}]}
+ ]},
+ { k:"calmo", n:"Calmo", c:"#62C2B6", d:"Sei tranquillo e non senti pressione.", s:[
+   {n:"Sereno", d:"Le cose sono in ordine e la mente è leggera.", t:[
+     {n:"Rilassato", d:"Il corpo è sciolto e non hai fretta."},
+     {n:"In pace", d:"Non hai conti in sospeso, né con gli altri né con te stesso."}]},
+   {n:"Protetto", d:"Senti che niente di brutto può raggiungerti.", t:[
+     {n:"Tranquillo", d:"Sei a casa con le persone giuste e stai bene."},
+     {n:"Accolto", d:"Puoi essere te stesso senza paura di essere giudicato."}]},
+   {n:"Riflessivo", d:"Hai voglia di pensare con calma alle cose.", t:[
+     {n:"Pensieroso", d:"Ripensi alla giornata senza agitarti."},
+     {n:"Consapevole", d:"Ti accorgi di cosa senti e di cosa ti serve."}]},
+   {n:"Affettuoso", d:"Senti calore verso qualcuno.", t:[
+     {n:"Amato", d:"Qualcuno ti fa sentire importante per quello che sei."},
+     {n:"In sintonia", d:"Con una persona vi capite senza bisogno di parole."}]}
+ ]}
+];
+
+const BISOGNI = {
+  felice:["Condividerlo con qualcuno","Goderti il momento","Ringraziare qualcuno","Festeggiare","Ricordartelo scrivendolo"],
+  triste:["Vicinanza","Essere ascoltato","Un abbraccio","Conforto","Tempo per te","Piangere senza sentirti giudicato"],
+  arrabbiato:["Spazio per calmarti","Essere ascoltato","Muoverti e sfogarti con il corpo","Chiarire con qualcuno","Rispetto","Riposo","Aiuto"],
+  impaurito:["Sicurezza","Rassicurazione","Informazioni chiare","Qualcuno accanto","Un piano passo per passo","Respirare con calma"],
+  sorpreso:["Tempo per capire","Più informazioni","Parlarne con qualcuno","Fermarti un attimo","Esplorare la novità"],
+  disgustato:["Allontanarti","Mettere un limite","Dire di no","Rispettare i tuoi valori","Cambiare aria","Perdonarti"],
+  forte:["Una nuova sfida","Riconoscimento","Condividerlo","Usare questa energia","Aiutare qualcuno"],
+  calmo:["Conservare questo momento","Silenzio","Stare con chi ami","Continuare così","Prenderti cura di te"]
+};
+const BISOGNI_PAROLA = {
+  "Frustrato":["Riposo","Aiuto","Dividere il problema in passi piccoli","Una pausa","Essere ascoltato"],
+  "Impaziente":["Sapere quanto manca","Una pausa","Pazienza con te stesso"],
+  "Bloccato":["Aiuto","Un punto di vista diverso","Riposo"],
+  "Solo":["Vicinanza","Chiamare qualcuno","Un abbraccio"],
+  "Colpevole":["Perdonarti","Rimediare","Parlarne con qualcuno"],
+  "Ansioso":["Sicurezza","Un piano passo per passo","Respirare con calma"]
+};
+const SOTTO = ["Stanchezza","Paura","Sentirmi non ascoltato","Sentirmi non apprezzato","Delusione","Tristezza","Sentirmi impotente","Un'ingiustizia","Troppe cose insieme","Fame o poco sonno"];
+const INT_LBL = ["","Appena","Poco","Medio","Forte","Molto"];
+
+/* =========================================================
+   UTILITÀ
+   ========================================================= */
+const $ = s => document.querySelector(s);
+const esc = s => String(s==null?"":s).replace(/[&<>"']/g, c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const famByKey = k => FAMIGLIE.find(f=>f.k===k);
+function mix(hex, other, p){ // p = quota di other
+  const a=parseInt(hex.slice(1),16), b=parseInt(other.slice(1),16);
+  const r=Math.round(((a>>16)&255)*(1-p)+((b>>16)&255)*p),
+        g=Math.round(((a>>8)&255)*(1-p)+((b>>8)&255)*p),
+        bl=Math.round((a&255)*(1-p)+(b&255)*p);
+  return "#"+((1<<24)+(r<<16)+(g<<8)+bl).toString(16).slice(1);
+}
+const tint = (hex,l)=> mix(hex,"#ffffff",l);
+function toast(msg){ const t=$("#toast"); t.textContent=msg; t.classList.add("on"); clearTimeout(toast._t); toast._t=setTimeout(()=>t.classList.remove("on"),2200); }
+function store(k,v){ try{ localStorage.setItem(k, JSON.stringify(v)); return true; }catch(e){ toast("Impossibile salvare sul telefono"); return false; } }
+function load(k,def){ try{ const v=localStorage.getItem(k); return v?JSON.parse(v):def; }catch(e){ return def; } }
+const pad=n=>String(n).padStart(2,"0");
+const fmtTime=d=>pad(d.getHours())+":"+pad(d.getMinutes());
+const GIORNI=["domenica","lunedì","martedì","mercoledì","giovedì","venerdì","sabato"];
+const MESI=["gennaio","febbraio","marzo","aprile","maggio","giugno","luglio","agosto","settembre","ottobre","novembre","dicembre"];
+const fmtDay=d=>GIORNI[d.getDay()]+" "+d.getDate()+" "+MESI[d.getMonth()]+" "+d.getFullYear();
+const fmtShort=d=>d.getDate()+" "+MESI[d.getMonth()].slice(0,3);
+const dayKey=d=>d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate());
+function momento(h){ if(h>=5&&h<12) return "Mattina"; if(h>=12&&h<18) return "Pomeriggio"; if(h>=18&&h<23) return "Sera"; return "Notte"; }
+const MOMENTI=["Mattina","Pomeriggio","Sera","Notte"];
+
+/* =========================================================
+   TEMA
+   ========================================================= */
+const KEY_DIARIO="rde_diario_v1", KEY_TEMA="rde_tema";
+function applyTheme(){
+  const pref=load(KEY_TEMA,"auto");
+  const dark = pref==="dark" || (pref==="auto" && window.matchMedia && matchMedia("(prefers-color-scheme: dark)").matches);
+  document.documentElement.dataset.theme = dark?"dark":"light";
+  $("#metaTheme").setAttribute("content", dark?"#15181d":"#f6f4f0");
+  document.querySelectorAll("#themeSeg button").forEach(b=>b.classList.toggle("on", b.dataset.t===pref));
+  if(typeof drawWheel==="function" && !document.getElementById("view-ruota").classList.contains("hidden")) drawWheel();
+}
+if(window.matchMedia){ const mq=matchMedia("(prefers-color-scheme: dark)"); (mq.addEventListener?mq.addEventListener("change",applyTheme):mq.addListener(applyTheme)); }
+document.querySelectorAll("#themeSeg button").forEach(b=>b.onclick=()=>{ store(KEY_TEMA,b.dataset.t); applyTheme(); });
+
+/* =========================================================
+   RUOTA
+   ========================================================= */
+const R0=36, R1=124, R2=170, R3=210;
+const sel={f:null,s:null,t:null};
+const NS="http://www.w3.org/2000/svg";
+function pt(r,a){ const t=(a-90)*Math.PI/180; return [r*Math.cos(t), r*Math.sin(t)]; }
+function arcPath(r1,r2,a1,a2){
+  const g=0.6; a1+=g/ (r1/40+1); a2-=g/(r1/40+1);
+  const large=(a2-a1)>180?1:0;
+  const [x1,y1]=pt(r2,a1),[x2,y2]=pt(r2,a2),[x3,y3]=pt(r1,a2),[x4,y4]=pt(r1,a1);
+  return `M${x1} ${y1}A${r2} ${r2} 0 ${large} 1 ${x2} ${y2}L${x3} ${y3}A${r1} ${r1} 0 ${large} 0 ${x4} ${y4}Z`;
+}
+function el(tag,attrs,parent){ const e=document.createElementNS(NS,tag); for(const k in attrs) e.setAttribute(k,attrs[k]); if(parent) parent.appendChild(e); return e; }
+function label(g,text,r,a,size,radial){
+  const [x,y]=pt(r,a); let rot;
+  if(radial){ rot=a-90; if(a>180) rot+=180; }
+  else { rot=a; if(a>90&&a<270) rot+=180; }
+  const t=el("text",{x:0,y:0,"font-size":size,"text-anchor":"middle","dominant-baseline":"central",transform:`translate(${x.toFixed(2)} ${y.toFixed(2)}) rotate(${rot.toFixed(2)})`},g);
+  t.textContent=text;
+}
+function drawWheel(){
+  const svg=$("#wheel"); svg.innerHTML="";
+  const dark=document.documentElement.dataset.theme==="dark";
+  const g=el("g",{},svg);
+  // anelli vuoti di sfondo
+  el("circle",{cx:0,cy:0,r:(R1+R2)/2,fill:"none",stroke:dark?"#2a2f37":"#ebe7df","stroke-width":R2-R1-2},g);
+  el("circle",{cx:0,cy:0,r:(R2+R3)/2,fill:"none",stroke:dark?"#242830":"#f0ede7","stroke-width":R3-R2-2},g);
+  // anello 1
+  FAMIGLIE.forEach((f,i)=>{
+    const a1=i*45,a2=a1+45;
+    const p=el("path",{d:arcPath(R0,R1,a1,a2),fill:f.c,role:"button","aria-label":f.n,tabindex:0},g);
+    if(sel.f!==null && sel.f!==i) p.setAttribute("opacity",".35");
+    if(sel.f===i) { p.setAttribute("stroke",dark?"#fff":"#22252b"); p.setAttribute("stroke-width","2.5"); }
+    p.addEventListener("click",()=>pick(i,null,null));
+    label(g,f.n,(R0+R1)/2+4,a1+22.5,14.5,true);
+  });
+  if(sel.f!==null){
+    const f=FAMIGLIE[sel.f];
+    f.s.forEach((s,j)=>{
+      const a1=j*90,a2=a1+90;
+      const p=el("path",{d:arcPath(R1,R2,a1,a2),fill:tint(f.c,.32),role:"button","aria-label":s.n,tabindex:0},g);
+      if(sel.s!==null && sel.s!==j) p.setAttribute("opacity",".4");
+      if(sel.s===j && sel.t===null){ p.setAttribute("stroke",dark?"#fff":"#22252b"); p.setAttribute("stroke-width","2.5"); }
+      p.addEventListener("click",()=>pick(sel.f,j,null));
+      label(g,s.n,(R1+R2)/2,a1+45,16,false);
+      s.t.forEach((t,k)=>{
+        const b1=a1+k*45,b2=b1+45;
+        const q=el("path",{d:arcPath(R2,R3,b1,b2),fill:tint(f.c,.58),role:"button","aria-label":t.n,tabindex:0},g);
+        const on = sel.s===j && sel.t===k;
+        if(sel.s!==null && sel.s!==j) q.setAttribute("opacity",".4");
+        if(on){ q.setAttribute("stroke",dark?"#fff":"#22252b"); q.setAttribute("stroke-width","2.5"); }
+        q.addEventListener("click",()=>pick(sel.f,j,k));
+        label(g,t.n,(R2+R3)/2,b1+22.5,13.5,false);
+      });
+    });
+  }
+  // centro
+  const c=el("circle",{cx:0,cy:0,r:R0-3,fill:dark?"#2a2f37":"#ffffff",stroke:dark?"#3a404a":"#e4e0d8",role:"button","aria-label":"Ricomincia"},g);
+  c.style.cursor="pointer";
+  c.addEventListener("click",resetWheel);
+  const ct=el("text",{x:0,y:0,"text-anchor":"middle","dominant-baseline":"central","font-size":sel.f===null?12:22},g);
+  ct.style.fill=dark?"#eceef1":"#22252b";
+  ct.textContent=sel.f===null?"tocca":"↺";
+}
+function currentWord(){
+  if(sel.f===null) return null;
+  const f=FAMIGLIE[sel.f];
+  if(sel.s===null) return {fam:f, w:f, level:1, path:[f.n]};
+  const s=f.s[sel.s];
+  if(sel.t===null) return {fam:f, w:s, level:2, path:[f.n,s.n]};
+  const t=s.t[sel.t];
+  return {fam:f, w:t, level:3, path:[f.n,s.n,t.n]};
+}
+function pick(f,s,t){ sel.f=f; sel.s=s; sel.t=t; drawWheel(); renderPanel(); }
+function resetWheel(){ pick(null,null,null); }
+function renderPanel(){
+  const cw=currentWord();
+  $("#panelEmpty").classList.toggle("hidden",!!cw);
+  $("#panelWord").classList.toggle("hidden",!cw);
+  if(!cw) return;
+  $("#wDot").style.background=cw.fam.c;
+  $("#wFam").textContent=cw.path.join(" › ");
+  $("#wTitle").textContent=cw.w.n;
+  $("#wDef").textContent=cw.w.d;
+  const box=$("#childBtns"); box.innerHTML="";
+  let kids=[];
+  if(cw.level===1){ kids=cw.fam.s.map((s,j)=>({o:s,fn:()=>pick(sel.f,j,null),bg:tint(cw.fam.c,.32)})); $("#childLabel").textContent="Vuoi essere più preciso? Scegli una sfumatura:"; }
+  else if(cw.level===2){ kids=cw.w.t.map((t,k)=>({o:t,fn:()=>pick(sel.f,sel.s,k),bg:tint(cw.fam.c,.58)})); $("#childLabel").textContent="Ancora più preciso:"; }
+  else { const s=cw.fam.s[sel.s]; kids=s.t.map((t,k)=>({o:t,fn:()=>pick(sel.f,sel.s,k),bg:tint(cw.fam.c,.58),on:k===sel.t})); $("#childLabel").textContent="Le parole vicine:"; }
+  kids.forEach(x=>{
+    const b=document.createElement("button"); b.className="choice"+(x.on?" sel":""); b.style.background=x.bg;
+    b.innerHTML=esc(x.o.n)+"<small>"+esc(x.o.d)+"</small>";
+    b.onclick=()=>{ x.fn(); $("#wordPanel").scrollIntoView({behavior:"smooth",block:"start"}); };
+    box.appendChild(b);
+  });
+}
+$("#btnReset").onclick=()=>{ resetWheel(); window.scrollTo({top:0,behavior:"smooth"}); };
+$("#btnUse").onclick=()=>startFlow();
+
+/* =========================================================
+   PERCORSO GUIDATO
+   ========================================================= */
+let F=null; // stato del percorso
+function needsSotto(){ return F.fam.k==="arrabbiato" || F.path.includes("Frustrato"); }
+function flowSteps(){ const s=["senti","perche"]; if(needsSotto()) s.push("sotto"); s.push("bisogno"); return s; }
+function startFlow(){
+  const cw=currentWord(); if(!cw) return;
+  F={fam:cw.fam, path:cw.path.slice(), word:cw.w.n, def:cw.w.d, int:null, nota:"", sotto:[], bisogni:[], altroBisogno:"", step:0};
+  $("#flow").classList.remove("hidden"); document.body.style.overflow="hidden";
+  renderFlow();
+}
+function closeFlow(){ $("#flow").classList.add("hidden"); document.body.style.overflow=""; F=null; }
+$("#flowClose").onclick=()=>{ if(!F || confirm("Vuoi uscire senza salvare?")) closeFlow(); };
+$("#flowBack").onclick=()=>{ if(F.step===0) closeFlow(); else { F.step--; renderFlow(); } };
+$("#flowNext").onclick=()=>{
+  const steps=flowSteps(), cur=steps[F.step];
+  if(cur==="senti" && !F.int){ toast("Scegli quanto è forte, da 1 a 5"); return; }
+  if(F.step<steps.length-1){ F.step++; renderFlow(); } else saveEntry();
+};
+function setWordFromPath(path){
+  F.path=path; const f=F.fam;
+  if(path.length===1){ F.word=f.n; F.def=f.d; return; }
+  const s=f.s.find(x=>x.n===path[1]);
+  if(path.length===2){ F.word=s.n; F.def=s.d; return; }
+  const t=s.t.find(x=>x.n===path[2]); F.word=t.n; F.def=t.d;
+}
+function tagGroup(container, options, arr, onChange){
+  container.innerHTML="";
+  options.forEach(o=>{
+    const b=document.createElement("button"); b.type="button"; b.className="tag"+(arr.includes(o)?" sel":""); b.textContent=o;
+    b.onclick=()=>{ const i=arr.indexOf(o); if(i>=0) arr.splice(i,1); else arr.push(o); b.classList.toggle("sel"); if(onChange) onChange(); };
+    container.appendChild(b);
+  });
+}
+function renderFlow(){
+  const steps=flowSteps(), cur=steps[F.step];
+  $("#flowSteps").innerHTML=steps.map((_,i)=>`<span class="${i<=F.step?"on":""}"></span>`).join("");
+  const body=$("#flowBody"); const f=F.fam;
+  const qn = cur==="senti"?1 : cur==="perche"?2 : cur==="sotto"?"2b" : 3;
+  const head=`<p class="muted small" style="margin:6px 0 0">Domanda ${qn==="2b"?"in più":qn+" di 3"}</p>`;
+  const wordCard=`<div class="card" style="border-left:8px solid ${f.c}">
+      <span class="chip"><span class="dot" style="background:${f.c}"></span>${esc(F.path.join(" › "))}</span>
+      <p class="word-title" style="margin-top:8px">${esc(F.word)}</p><p class="word-def">${esc(F.def)}</p></div>`;
+  if(cur==="senti"){
+    body.innerHTML=head+`<p class="q">Cosa senti?</p>`+wordCard+
+      `<div class="card"><h3>Quanto è forte, adesso?</h3><div class="intensity" id="intBox"></div></div>`;
+    const ib=$("#intBox");
+    for(let i=1;i<=5;i++){ const b=document.createElement("button"); b.type="button"; b.innerHTML=i+"<small>"+INT_LBL[i]+"</small>"; if(F.int===i) b.classList.add("sel");
+      b.onclick=()=>{ F.int=i; ib.querySelectorAll("button").forEach(x=>x.classList.remove("sel")); b.classList.add("sel"); }; ib.appendChild(b); }
+  }
+  else if(cur==="perche"){
+    body.innerHTML=head+`<p class="q">Perché lo senti? Cosa è successo?</p>
+      <p class="muted" style="margin:0 0 10px">Bastano poche parole.</p>
+      <textarea id="txtNota" maxlength="600" placeholder="Per esempio: in riunione nessuno ha considerato la mia proposta"></textarea>
+      <div class="card" style="margin-top:14px"><h3>Forse una di queste parole è più precisa?</h3>
+      <p class="muted small" style="margin:-4px 0 10px">Tocca per cambiare la tua scelta.</p><div class="suggest" id="sugBox"></div></div>`;
+    const ta=$("#txtNota"); ta.value=F.nota; ta.oninput=()=>F.nota=ta.value;
+    const sb=$("#sugBox");
+    let sug=[];
+    if(F.path.length===1) f.s.forEach(s=>{ sug.push([f.n,s.n]); });
+    else { const s=f.s.find(x=>x.n===F.path[1]); s.t.forEach(t=>sug.push([f.n,s.n,t.n])); if(F.path.length===3) sug.unshift([f.n,s.n]); f.s.filter(x=>x!==s).forEach(x=>sug.push([f.n,x.n])); }
+    sug.forEach(p=>{
+      const s=f.s.find(x=>x.n===p[1]); const o = p.length===3 ? s.t.find(x=>x.n===p[2]) : s;
+      const b=document.createElement("button"); b.type="button"; b.style.background=tint(f.c,p.length===3?.58:.32);
+      if(o.n===F.word) b.classList.add("sel");
+      b.innerHTML=`<b>${esc(o.n)}</b><br>${esc(o.d)}`;
+      b.onclick=()=>{ setWordFromPath(p); renderFlow(); };
+      sb.appendChild(b);
+    });
+  }
+  else if(cur==="sotto"){
+    body.innerHTML=head+`<p class="q">Cosa c'è sotto?</p>
+      <p class="muted" style="margin:0 0 14px">Spesso la rabbia copre altro. Scegli tutto quello che senti vero, anche più di una cosa.</p>
+      <div class="tags" id="sottoBox"></div>`;
+    tagGroup($("#sottoBox"), SOTTO, F.sotto);
+  }
+  else if(cur==="bisogno"){
+    let opts=(BISOGNI_PAROLA[F.word]||[]).concat(BISOGNI[f.k]);
+    opts=[...new Set(opts)];
+    body.innerHTML=head+`<p class="q">Di cosa avresti bisogno adesso?</p>
+      <p class="muted" style="margin:0 0 14px">Scegli una o più cose. Non serve averle subito: basta sapere cosa ti farebbe bene.</p>
+      <div class="tags" id="bisBox"></div>
+      <div style="margin-top:16px"><label class="lab" for="altroB">Altro</label>
+      <textarea id="altroB" style="min-height:70px" maxlength="200" placeholder="Scrivi qui se vuoi"></textarea></div>`;
+    tagGroup($("#bisBox"), opts, F.bisogni);
+    const a=$("#altroB"); a.value=F.altroBisogno; a.oninput=()=>F.altroBisogno=a.value;
+  }
+  $("#flowBack").textContent = F.step===0 ? "Annulla" : "← Indietro";
+  $("#flowNext").textContent = F.step===steps.length-1 ? "✓ Salva nel diario" : "Avanti →";
+  $("#flow").scrollTop=0;
+}
+function saveEntry(){
+  const bis=F.bisogni.slice(); if(F.altroBisogno.trim()) bis.push(F.altroBisogno.trim());
+  const e={ id: Date.now().toString(36)+Math.random().toString(36).slice(2,7), ts:new Date().toISOString(),
+    famiglia:F.fam.k, emozione:F.fam.n, sfumatura:F.word, percorso:F.path, intensita:F.int,
+    nota:F.nota.trim(), sotto:needsSotto()?F.sotto.slice():[], bisogni:bis };
+  const d=load(KEY_DIARIO,[]); d.push(e);
+  if(store(KEY_DIARIO,d)){ closeFlow(); resetWheel(); toast("Salvato nel diario"); show("diario"); }
+}
+
+/* =========================================================
+   DIARIO
+   ========================================================= */
+function getDiary(){ const d=load(KEY_DIARIO,[]); return Array.isArray(d)?d:[]; }
+function pips(n){ let s='<span class="pips" aria-label="Intensità '+n+' su 5">'; for(let i=1;i<=5;i++) s+='<i class="'+(i<=n?"on":"")+'"></i>'; return s+"</span>"; }
+function renderDiary(){
+  const list=$("#diaryList"); const d=getDiary().slice().sort((a,b)=>b.ts.localeCompare(a.ts));
+  if(!d.length){ list.innerHTML=`<div class="card empty">Il diario è vuoto.<br>Vai sulla <b>Ruota</b> e registra la prima emozione.</div>`; return; }
+  let html="", last="";
+  d.forEach(e=>{
+    const dt=new Date(e.ts); const k=dayKey(dt);
+    if(k!==last){ html+=`<div class="day-h">${esc(fmtDay(dt))}</div>`; last=k; }
+    const f=famByKey(e.famiglia)||{c:"#999",n:e.emozione};
+    const extra=[];
+    if(e.sotto&&e.sotto.length) extra.push("<b>Sotto:</b> "+esc(e.sotto.join(", ")));
+    if(e.bisogni&&e.bisogni.length) extra.push("<b>Bisogno:</b> "+esc(e.bisogni.join(", ")));
+    html+=`<div class="card entry"><span class="bar" style="background:${f.c}"></span><div class="body">
+      <div class="w">${esc(e.sfumatura)}</div>
+      <div class="meta">${esc(fmtTime(dt))} · ${esc(f.n)} · ${pips(e.intensita)} ${e.intensita}/5</div>
+      ${e.nota?`<div class="note">${esc(e.nota)}</div>`:""}
+      ${extra.length?`<div class="meta" style="margin-top:6px">${extra.join("<br>")}</div>`:""}
+      </div><button class="del" data-id="${esc(e.id)}" aria-label="Elimina">Elimina</button></div>`;
+  });
+  list.innerHTML=html;
+  list.querySelectorAll(".del").forEach(b=>b.onclick=()=>{
+    if(!confirm("Eliminare questa registrazione?")) return;
+    store(KEY_DIARIO,getDiary().filter(x=>x.id!==b.dataset.id)); renderDiary(); toast("Eliminata");
+  });
+}
+$("#btnExport").onclick=async()=>{
+  const d=getDiary(); if(!d.length){ toast("Il diario è vuoto"); return; }
+  const name="diario-emozioni-"+dayKey(new Date())+".json";
+  const json=JSON.stringify({app:"ruota-delle-emozioni",versione:1,esportato:new Date().toISOString(),voci:d},null,2);
+  const blob=new Blob([json],{type:"application/json"});
+  try{
+    const file=new File([blob],name,{type:"application/json"});
+    if(navigator.canShare && navigator.canShare({files:[file]})){ await navigator.share({files:[file],title:"Diario emozioni"}); return; }
+  }catch(e){ if(e && e.name==="AbortError") return; }
+  const a=document.createElement("a"); a.href=URL.createObjectURL(blob); a.download=name; document.body.appendChild(a); a.click();
+  setTimeout(()=>{ URL.revokeObjectURL(a.href); a.remove(); },1000);
+  toast("File esportato");
+};
+$("#btnImport").onclick=()=>$("#fileImport").click();
+$("#fileImport").onchange=ev=>{
+  const file=ev.target.files[0]; if(!file) return;
+  const r=new FileReader();
+  r.onload=()=>{
+    try{
+      const data=JSON.parse(r.result); const arr=Array.isArray(data)?data:(data.voci||data.entries||[]);
+      const ok=arr.filter(e=>e && e.id && e.ts && e.famiglia && e.sfumatura && !isNaN(new Date(e.ts)));
+      if(!ok.length){ toast("Nessuna registrazione valida nel file"); return; }
+      const cur=getDiary(); const ids=new Set(cur.map(e=>e.id)); let n=0;
+      ok.forEach(e=>{ if(!ids.has(e.id)){ e.intensita=Math.min(5,Math.max(1,parseInt(e.intensita)||1)); e.sotto=Array.isArray(e.sotto)?e.sotto:[]; e.bisogni=Array.isArray(e.bisogni)?e.bisogni:[]; e.percorso=Array.isArray(e.percorso)?e.percorso:[e.sfumatura]; cur.push(e); n++; } });
+      store(KEY_DIARIO,cur); renderDiary(); toast(n?("Importate "+n+" registrazioni"):"Erano già tutte presenti");
+    }catch(e){ toast("File non valido"); }
+    ev.target.value="";
+  };
+  r.readAsText(file);
+};
+$("#btnWipe").onclick=()=>{
+  if(!getDiary().length){ toast("Il diario è già vuoto"); return; }
+  if(confirm("Cancellare tutto il diario da questo telefono? L'operazione non si può annullare.")){ store(KEY_DIARIO,[]); toast("Diario cancellato"); }
+};
+
+/* =========================================================
+   RIEPILOGO
+   ========================================================= */
+let RP={mode:"w",off:0};
+function periodRange(){
+  const now=new Date(); let start,end;
+  if(RP.mode==="w"){
+    const d=new Date(now.getFullYear(),now.getMonth(),now.getDate());
+    const dow=(d.getDay()+6)%7; d.setDate(d.getDate()-dow+RP.off*7);
+    start=d; end=new Date(d); end.setDate(end.getDate()+7);
+  } else {
+    start=new Date(now.getFullYear(),now.getMonth()+RP.off,1); end=new Date(start.getFullYear(),start.getMonth()+1,1);
+  }
+  return {start,end};
+}
+function periodLabel(r){
+  if(RP.mode==="m") { const s=MESI[r.start.getMonth()]; return s[0].toUpperCase()+s.slice(1)+" "+r.start.getFullYear(); }
+  const e=new Date(r.end); e.setDate(e.getDate()-1); return fmtShort(r.start)+" – "+fmtShort(e)+" "+e.getFullYear();
+}
+function countBy(arr,fn){ const m=new Map(); arr.forEach(x=>{ [].concat(fn(x)).forEach(k=>{ if(k) m.set(k,(m.get(k)||0)+1); }); }); return [...m.entries()].sort((a,b)=>b[1]-a[1]); }
+function computeSummary(){
+  const r=periodRange();
+  const es=getDiary().filter(e=>{ const t=new Date(e.ts); return t>=r.start && t<r.end; }).sort((a,b)=>a.ts.localeCompare(b.ts));
+  const days=[]; for(let d=new Date(r.start); d<r.end; d.setDate(d.getDate()+1)) days.push(new Date(d));
+  const byDay=days.map(d=>{ const k=dayKey(d); const x=es.filter(e=>dayKey(new Date(e.ts))===k); return {d, n:x.length, avg:x.length?x.reduce((s,e)=>s+e.intensita,0)/x.length:null}; });
+  const avg=es.length?es.reduce((s,e)=>s+e.intensita,0)/es.length:0;
+  const fam=countBy(es,e=>e.famiglia);
+  const words=countBy(es,e=>e.sfumatura);
+  const mom=MOMENTI.map(m=>[m, es.filter(e=>momento(new Date(e.ts).getHours())===m).length]);
+  const momFam=MOMENTI.map(m=>{ const c=countBy(es.filter(e=>momento(new Date(e.ts).getHours())===m),e=>e.famiglia); return c.length?c[0][0]:null; });
+  const sotto=countBy(es,e=>e.sotto||[]);
+  const bis=countBy(es,e=>e.bisogni||[]);
+  return {r,es,byDay,avg,fam,words,mom,momFam,sotto,bis};
+}
+function hbars(rows,max,colorFn){
+  return rows.map(([k,v])=>`<div class="hbar"><span class="name">${esc(k)}</span><span class="track"><span class="fill" style="display:block;width:${Math.max(3,v/max*100)}%;background:${colorFn(k)}"></span></span><span class="val">${v}</span></div>`).join("");
+}
+function lineChart(byDay){
+  const W=340,H=170,pl=22,pr=18,pt_=12,pb=24; const n=byDay.length;
+  const x=i=> pl + (n===1?0:(i*(W-pl-pr)/(n-1)));
+  const y=v=> pt_ + (5-v)*(H-pt_-pb)/4;
+  let s=`<svg class="chart" viewBox="0 0 ${W} ${H}" id="lineSvg">`;
+  for(let v=1;v<=5;v++){ s+=`<line x1="${pl}" x2="${W-pr}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)" stroke-width="1"/><text x="${pl-8}" y="${y(v)+4}" text-anchor="end">${v}</text>`; }
+  const pts=byDay.map((d,i)=>d.avg!=null?[x(i),y(d.avg),i]:null).filter(Boolean);
+  if(pts.length>1) s+=`<polyline fill="none" stroke="var(--accent)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" points="${pts.map(p=>p[0].toFixed(1)+","+p[1].toFixed(1)).join(" ")}"/>`;
+  pts.forEach(p=>{ s+=`<circle cx="${p[0]}" cy="${p[1]}" r="4.5" fill="var(--accent)" stroke="var(--card)" stroke-width="2"/>`; });
+  const step = n>10 ? 5 : 1;
+  byDay.forEach((d,i)=>{ if(i%step===0 || (n>10 && i===n-1 && (n-1)%step>2)){ const lb = n<=7 ? GIORNI[d.d.getDay()].slice(0,3) : d.d.getDate(); s+=`<text x="${x(i)}" y="${H-6}" text-anchor="middle">${lb}</text>`; } });
+  byDay.forEach((d,i)=>{ const w=(W-pl-pr)/Math.max(1,n-1); s+=`<rect class="hit" data-i="${i}" x="${x(i)-w/2}" y="0" width="${w}" height="${H}" fill="transparent"/>`; });
+  return s+"</svg>";
+}
+function renderSummary(){
+  const S=computeSummary();
+  $("#periodLbl").textContent=periodLabel(S.r);
+  $("#nextP").disabled = RP.off>=0; $("#nextP").style.opacity = RP.off>=0 ? .35 : 1;
+  const body=$("#sumBody");
+  if(!S.es.length){ body.innerHTML=`<div class="card empty">Nessuna registrazione in questo periodo.</div>`; return; }
+  const famColor=k=>(famByKey(k)||{c:"#999"}).c;
+  const famName=k=>(famByKey(k)||{n:k}).n;
+  const maxF=S.fam[0][1], maxW=S.words[0][1], maxM=Math.max(1,...S.mom.map(m=>m[1]));
+  let h=`<div class="card"><div class="stats">
+    <div class="stat"><div class="n">${S.es.length}</div><div class="l">registrazioni</div></div>
+    <div class="stat"><div class="n">${S.avg.toFixed(1).replace(".",",")}</div><div class="l">intensità media (1–5)</div></div>
+  </div></div>`;
+  h+=`<div class="card"><h3>Emozioni più frequenti</h3>${hbars(S.fam.map(([k,v])=>[famName(k),v]),maxF,n=>famColor((FAMIGLIE.find(f=>f.n===n)||{}).k))}</div>`;
+  h+=`<div class="card"><h3>Sfumature più frequenti</h3>${hbars(S.words.slice(0,6),maxW,w=>{ const e=S.es.find(x=>x.sfumatura===w); return famColor(e&&e.famiglia); })}</div>`;
+  h+=`<div class="card" style="position:relative"><h3>Andamento dell'intensità</h3><p class="muted small" style="margin:-4px 0 6px">Media di ogni giorno. Tocca il grafico per i dettagli.</p>${lineChart(S.byDay)}<div class="tip hidden" id="lineTip"></div></div>`;
+  h+=`<div class="card"><h3>Momenti della giornata</h3>${S.mom.map(([m,v],i)=>`<div class="hbar"><span class="name">${m}</span><span class="track"><span class="fill" style="display:block;width:${v?Math.max(3,v/maxM*100):0}%;background:${S.momFam[i]?famColor(S.momFam[i]):"var(--line)"}"></span></span><span class="val">${v}</span></div>`).join("")}
+    <p class="muted small" style="margin:8px 0 0">Il colore indica l'emozione più frequente in quel momento.</p></div>`;
+  if(S.sotto.length) h+=`<div class="card"><h3>Cosa c'era sotto la rabbia</h3>${hbars(S.sotto.slice(0,5),S.sotto[0][1],()=>"var(--accent)")}</div>`;
+  if(S.bis.length) h+=`<div class="card"><h3>Bisogni più frequenti</h3>${hbars(S.bis.slice(0,5),S.bis[0][1],()=>"var(--accent)")}</div>`;
+  h+=`<div class="card stack"><button class="btn primary" id="btnPrep">Prepara riepilogo</button>
+      <div id="prepBox" class="hidden stack"><textarea class="out" id="prepTxt" readonly></textarea><button class="btn" id="btnCopy">Copia il testo</button></div></div>`;
+  body.innerHTML=h;
+  // tooltip grafico
+  const svg=$("#lineSvg"), tip=$("#lineTip");
+  svg.querySelectorAll(".hit").forEach(rc=>{
+    const showTip=()=>{
+      const d=S.byDay[+rc.dataset.i]; const box=svg.getBoundingClientRect(), pbox=svg.parentElement.getBoundingClientRect();
+      const vb=svg.viewBox.baseVal; const cx=(+rc.getAttribute("x")+ +rc.getAttribute("width")/2)/vb.width*box.width + box.left - pbox.left;
+      tip.textContent=GIORNI[d.d.getDay()]+" "+d.d.getDate()+": "+(d.n?("media "+d.avg.toFixed(1).replace(".",",")+" · "+d.n+(d.n===1?" voce":" voci")):"nessuna voce");
+      tip.style.left=Math.min(pbox.width-70,Math.max(70,cx))+"px"; tip.style.top=(box.top-pbox.top+30)+"px"; tip.classList.remove("hidden");
+    };
+    rc.addEventListener("pointerenter",showTip); rc.addEventListener("click",showTip);
+  });
+  svg.addEventListener("pointerleave",()=>tip.classList.add("hidden"));
+  $("#btnPrep").onclick=()=>{ $("#prepTxt").value=buildText(S); $("#prepBox").classList.remove("hidden"); $("#prepTxt").scrollIntoView({behavior:"smooth",block:"center"}); };
+  $("#btnCopy").onclick=async()=>{
+    const t=$("#prepTxt"); try{ await navigator.clipboard.writeText(t.value); toast("Testo copiato"); }
+    catch(e){ t.removeAttribute("readonly"); t.select(); t.setSelectionRange(0,99999); const ok=document.execCommand&&document.execCommand("copy"); t.setAttribute("readonly",""); toast(ok?"Testo copiato":"Tieni premuto sul testo per copiarlo"); }
+  };
+}
+function buildText(S){
+  const famName=k=>(famByKey(k)||{n:k}).n;
+  const tot=S.es.length; const pct=v=>Math.round(v/tot*100)+"%";
+  const L=[];
+  L.push("RIEPILOGO EMOZIONI — "+(RP.mode==="w"?"settimana ":"")+periodLabel(S.r));
+  L.push("");
+  L.push("Registrazioni: "+tot+" · Intensità media: "+S.avg.toFixed(1).replace(".",",")+" su 5");
+  L.push("");
+  L.push("Emozioni principali:");
+  S.fam.slice(0,4).forEach(([k,v])=>{
+    const w=countBy(S.es.filter(e=>e.famiglia===k),e=>e.sfumatura).slice(0,3).map(x=>x[0].toLowerCase());
+    const avg=S.es.filter(e=>e.famiglia===k).reduce((s,e)=>s+e.intensita,0)/v;
+    L.push("• "+famName(k)+": "+v+" volte ("+pct(v)+"), intensità media "+avg.toFixed(1).replace(".",",")+(w.length?" — soprattutto "+w.join(", "):""));
+  });
+  const momTop=S.mom.filter(m=>m[1]).sort((a,b)=>b[1]-a[1]);
+  if(momTop.length){ L.push(""); L.push("Momenti della giornata: "+momTop.map(([m,v])=>m.toLowerCase()+" "+v).join(", ")+"."); }
+  const days=S.byDay.filter(d=>d.avg!=null);
+  if(days.length>1){
+    const hi=days.reduce((a,b)=>b.avg>a.avg?b:a), lo=days.reduce((a,b)=>b.avg<a.avg?b:a);
+    if(hi.avg!==lo.avg) L.push("Giorno più intenso: "+GIORNI[hi.d.getDay()]+" "+hi.d.getDate()+" (media "+hi.avg.toFixed(1).replace(".",",")+"). Più leggero: "+GIORNI[lo.d.getDay()]+" "+lo.d.getDate()+" (media "+lo.avg.toFixed(1).replace(".",",")+").");
+  }
+  if(S.sotto.length){ L.push(""); L.push("Sotto la rabbia c'era spesso: "+S.sotto.slice(0,4).map(x=>x[0].toLowerCase()).join(", ")+"."); }
+  if(S.bis.length){ L.push("Bisogni più ricorrenti: "+S.bis.slice(0,4).map(x=>x[0].toLowerCase()).join(", ")+"."); }
+  const notes=S.es.filter(e=>e.nota).slice().sort((a,b)=> (b.intensita-a.intensita) || (b.nota.length-a.nota.length)).slice(0,5)
+    .sort((a,b)=>a.ts.localeCompare(b.ts));
+  if(notes.length){
+    L.push(""); L.push("Note più significative:");
+    notes.forEach(e=>{ const d=new Date(e.ts); L.push("• "+GIORNI[d.getDay()]+" "+d.getDate()+" "+MESI[d.getMonth()]+", "+fmtTime(d)+" — "+e.sfumatura+" ("+e.intensita+"/5): “"+e.nota.replace(/\s+/g," ")+"”"); });
+  }
+  return L.join("\n");
+}
+$("#segW").onclick=()=>{ RP={mode:"w",off:0}; $("#segW").classList.add("on"); $("#segM").classList.remove("on"); renderSummary(); };
+$("#segM").onclick=()=>{ RP={mode:"m",off:0}; $("#segM").classList.add("on"); $("#segW").classList.remove("on"); renderSummary(); };
+$("#prevP").onclick=()=>{ RP.off--; renderSummary(); };
+$("#nextP").onclick=()=>{ if(RP.off<0){ RP.off++; renderSummary(); } };
+
+/* =========================================================
+   NAVIGAZIONE
+   ========================================================= */
+const TITOLI={ ruota:["Cosa senti?","Tocca un'emozione al centro della ruota"], diario:["Diario","Le emozioni che hai registrato"], riepilogo:["Riepilogo","Come sono andate le tue emozioni"], opzioni:["Opzioni","Aspetto e dati"] };
+function show(v){
+  ["ruota","diario","riepilogo","opzioni"].forEach(x=>$("#view-"+x).classList.toggle("hidden",x!==v));
+  document.querySelectorAll("nav.tabs button").forEach(b=>b.classList.toggle("on",b.dataset.v===v));
+  $("#pageTitle").textContent=TITOLI[v][0]; $("#pageSub").textContent=TITOLI[v][1];
+  if(v==="diario") renderDiary(); if(v==="riepilogo") renderSummary(); if(v==="ruota") drawWheel();
+  window.scrollTo(0,0);
+}
+document.querySelectorAll("nav.tabs button").forEach(b=>b.onclick=()=>show(b.dataset.v));
+
+/* =========================================================
+   PWA: icona, manifest e funzionamento offline
+   ========================================================= */
+function makeIcon(size){
+  const c=document.createElement("canvas"); c.width=c.height=size; const x=c.getContext("2d");
+  x.fillStyle="#f6f4f0"; x.fillRect(0,0,size,size);
+  const cx=size/2, r=size*0.38;
+  FAMIGLIE.forEach((f,i)=>{ x.beginPath(); x.moveTo(cx,cx); x.arc(cx,cx,r,(i*45-90)*Math.PI/180,((i+1)*45-90)*Math.PI/180); x.closePath(); x.fillStyle=f.c; x.fill(); });
+  x.beginPath(); x.arc(cx,cx,r*0.36,0,Math.PI*2); x.fillStyle="#f6f4f0"; x.fill();
+  return c.toDataURL("image/png");
+}
+(function setupPWA(){
+  try{
+    const base=location.href.replace(/[#?].*$/,"").replace(/[^/]*$/,"");
+    const onWeb=location.protocol.startsWith("http");
+    // Icone: file PNG caricati accanto a index.html; in mancanza, icona disegnata dall'app
+    const i192=onWeb?base+"icon-192.png":makeIcon(192), i512=onWeb?base+"icon-512.png":makeIcon(512);
+    $("#appleIcon").href=onWeb?base+"apple-touch-icon.png":makeIcon(180); $("#favIcon").href=i192;
+    const icons=[{src:i192,sizes:"192x192",type:"image/png",purpose:"any"},{src:i512,sizes:"512x512",type:"image/png",purpose:"any"}];
+    if(onWeb) icons.push({src:base+"icon-maskable-512.png",sizes:"512x512",type:"image/png",purpose:"maskable"});
+    const manifest={ name:"Ruota delle Emozioni", short_name:"Emozioni", lang:"it", start_url:base, scope:base, display:"standalone",
+      background_color:"#020a6e", theme_color:"#f6f4f0", icons };
+    $("#manifestLink").href="data:application/manifest+json;charset=utf-8,"+encodeURIComponent(JSON.stringify(manifest));
+  }catch(e){}
+  if("serviceWorker" in navigator && location.protocol.startsWith("http")){
+    window.addEventListener("load",()=>{ navigator.serviceWorker.register("sw.js").catch(()=>{}); });
+  }
+})();
+
+/* avvio */
+applyTheme();
+show("ruota");
+renderPanel();
+</script>
+</body>
+</html>
