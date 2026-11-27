@@ -170,6 +170,8 @@ nav.tabs button.on{color:var(--fg);background:var(--soft)}
   background:var(--fg);color:var(--bg);padding:12px 18px;border-radius:14px;font-size:16px;z-index:100;opacity:0;transition:opacity .25s;pointer-events:none;max-width:90vw;text-align:center}
 .toast.on{opacity:1}
 label.lab{display:block;font-weight:650;margin:0 0 6px}
+.grp{grid-column:1/-1;font-size:15px;font-weight:700;color:var(--muted);margin:10px 0 6px;text-transform:uppercase;letter-spacing:.5px}
+.sug-def{margin-top:14px;padding:10px 12px;background:var(--soft);border-radius:12px;font-size:17px}
 </style>
 </head>
 <body>
@@ -190,7 +192,7 @@ label.lab{display:block;font-weight:650;margin:0 0 6px}
     </div>
     <div class="card" id="wordPanel" style="margin-top:10px">
       <div id="panelEmpty">
-        <p class="word-def" style="margin:0">Parti dal centro: scegli l'emozione più vicina a quello che senti. Poi scendi verso le parole più precise.</p>
+        <p class="word-def" style="margin:0">Parti dal centro e vai verso l'esterno: più ti allontani dal centro, più l'emozione è intensa. Tocca una famiglia per aprirla.</p>
       </div>
       <div id="panelWord" class="hidden">
         <span class="chip" id="wChip"><span class="dot" id="wDot"></span><span id="wFam"></span></span>
@@ -244,7 +246,7 @@ label.lab{display:block;font-weight:650;margin:0 0 6px}
     </div>
     <div class="card stack">
       <h3>Come si usa</h3>
-      <p style="margin:0">1. Sulla ruota scegli l'emozione al centro, poi la sfumatura più precisa.</p>
+      <p style="margin:0">1. Sulla ruota scegli l'emozione al centro, poi la sfumatura: l'anello interno ha le più lievi, quello esterno le più intense.</p>
       <p style="margin:0">2. Rispondi alle domande: perché lo senti e di cosa avresti bisogno.</p>
       <p style="margin:0">3. Salva nel diario. Nel riepilogo vedi come vanno le settimane e i mesi.</p>
       <p class="muted small" style="margin:0">Non esistono emozioni giuste o sbagliate: dare un nome a quello che senti è già un passo.</p>
@@ -296,119 +298,32 @@ label.lab{display:block;font-weight:650;margin:0 0 6px}
 /* =========================================================
    DATI: famiglie, sfumature, definizioni
    ========================================================= */
+const W=(n,d)=>({n,d});
 const FAMIGLIE = [
- { k:"felice", n:"Felice", c:"#F2C14E", d:"Ti senti bene e le cose vanno come speravi.", s:[
-   {n:"Gioioso", d:"Qualcosa di bello ti riempie e ti viene da sorridere.", t:[
-     {n:"Entusiasta", d:"Non vedi l'ora di iniziare una cosa che ti piace."},
-     {n:"Euforico", d:"Una bella notizia ti fa sentire leggero e pieno di energia."}]},
-   {n:"Grato", d:"Qualcuno ha fatto qualcosa di buono per te e lo apprezzi.", t:[
-     {n:"Riconoscente", d:"Ripensi a chi ti ha aiutato e vorresti ringraziarlo."},
-     {n:"Commosso", d:"Un gesto gentile ti tocca così tanto che ti si stringe la gola."}]},
-   {n:"Orgoglioso", d:"Hai fatto qualcosa di cui vai fiero.", t:[
-     {n:"Soddisfatto", d:"Hai finito un lavoro e ti è venuto bene."},
-     {n:"Realizzato", d:"Senti che stai facendo quello che conta davvero per te."}]},
-   {n:"Ottimista", d:"Pensi che le cose andranno bene.", t:[
-     {n:"Fiducioso", d:"Domani hai un appuntamento importante e pensi di potercela fare."},
-     {n:"Speranzoso", d:"Il momento è difficile, ma vedi una possibilità che migliori."}]}
- ]},
- { k:"triste", n:"Triste", c:"#6E9BEF", d:"Hai perso qualcosa o qualcosa non è andato come volevi.", s:[
-   {n:"Solo", d:"Vorresti qualcuno vicino e non c'è.", t:[
-     {n:"Isolato", d:"Gli altri sono insieme e tu ti senti tagliato fuori."},
-     {n:"Abbandonato", d:"Una persona su cui contavi si è allontanata."}]},
-   {n:"Deluso", d:"Ti aspettavi qualcosa e non è arrivato.", t:[
-     {n:"Amareggiato", d:"Hai dato tanto e hai ricevuto poco in cambio."},
-     {n:"Disilluso", d:"Credevi in qualcosa e ora hai smesso di crederci."}]},
-   {n:"Abbattuto", d:"Ti senti senza forze e senza voglia di fare.", t:[
-     {n:"Scoraggiato", d:"Hai provato più volte e ti viene voglia di arrenderti."},
-     {n:"Sconfortato", d:"Ti sembra che niente possa andare meglio."}]},
-   {n:"Malinconico", d:"Ripensi a qualcosa che non c'è più.", t:[
-     {n:"Nostalgico", d:"Guardi vecchie foto e ti manca quel periodo."},
-     {n:"Addolorato", d:"Hai perso una persona o una cosa importante e fa male."}]}
- ]},
- { k:"arrabbiato", n:"Arrabbiato", c:"#EE7A6D", d:"Qualcosa ti sembra ingiusto o ti impedisce di fare quello che vuoi.", s:[
-   {n:"Frustrato", d:"Ti impegni e non vedi i risultati.", t:[
-     {n:"Impaziente", d:"Aspetti da tanto e le cose non si muovono."},
-     {n:"Bloccato", d:"Vuoi andare avanti ma qualcosa ti ferma ogni volta."}]},
-   {n:"Irritato", d:"Piccole cose ti danno fastidio più del solito.", t:[
-     {n:"Infastidito", d:"Qualcuno continua a interromperti mentre sei concentrato."},
-     {n:"Nervoso", d:"Sei teso e basta poco per farti scattare."}]},
-   {n:"Offeso", d:"Qualcuno ti ha trattato in un modo che ti ha ferito.", t:[
-     {n:"Umiliato", d:"Ti hanno messo in ridicolo davanti agli altri."},
-     {n:"Non rispettato", d:"I tuoi spazi o le tue regole sono stati ignorati."}]},
-   {n:"Indignato", d:"Vedi un'ingiustizia e non riesci ad accettarla.", t:[
-     {n:"Furioso", d:"La rabbia è così forte che fai fatica a controllarla."},
-     {n:"Risentito", d:"Ripensi a un torto subito e la rabbia torna su."}]}
- ]},
- { k:"impaurito", n:"Impaurito", c:"#A98BE0", d:"Senti che qualcosa di brutto potrebbe succedere.", s:[
-   {n:"Ansioso", d:"Ti preoccupi per qualcosa che deve ancora succedere.", t:[
-     {n:"Preoccupato", d:"Continui a pensare a come andrà una cosa importante."},
-     {n:"Agitato", d:"Il cuore batte forte e non riesci a stare fermo."}]},
-   {n:"Insicuro", d:"Non sei sicuro di essere all'altezza.", t:[
-     {n:"Inadeguato", d:"Ti sembra che gli altri siano più capaci di te."},
-     {n:"Esitante", d:"Vorresti decidere, ma hai paura di sbagliare."}]},
-   {n:"Spaventato", d:"Senti un pericolo vicino, reale o possibile.", t:[
-     {n:"Terrorizzato", d:"La paura è così forte che ti blocca."},
-     {n:"Allarmato", d:"Una notizia improvvisa ti mette subito in allerta."}]},
-   {n:"Vulnerabile", d:"Ti senti esposto e facile da ferire.", t:[
-     {n:"Indifeso", d:"Senti di non avere modo di proteggerti."},
-     {n:"Fragile", d:"Basta una parola per farti stare male."}]}
- ]},
- { k:"sorpreso", n:"Sorpreso", c:"#F4A660", d:"È successo qualcosa che non ti aspettavi.", s:[
-   {n:"Stupito", d:"Vedi qualcosa di inaspettato e resti a bocca aperta.", t:[
-     {n:"Meravigliato", d:"Qualcosa di bello ti lascia senza parole."},
-     {n:"Incredulo", d:"Una notizia ti sembra così strana che non ci credi."}]},
-   {n:"Confuso", d:"Non riesci a capire cosa sta succedendo.", t:[
-     {n:"Disorientato", d:"Le cose sono cambiate e non sai più come muoverti."},
-     {n:"Perplesso", d:"Qualcuno ti dice una cosa che non ti torna."}]},
-   {n:"Scosso", d:"Un fatto improvviso ti ha turbato.", t:[
-     {n:"Sconvolto", d:"È successa una cosa grave e fai fatica a riprenderti."},
-     {n:"Spiazzato", d:"Ti hanno detto qualcosa e non sai come prenderla."}]},
-   {n:"Curioso", d:"Qualcosa di nuovo attira la tua attenzione.", t:[
-     {n:"Interessato", d:"Vuoi saperne di più su una cosa che hai appena scoperto."},
-     {n:"Elettrizzato", d:"Una novità ti dà la carica e vuoi vedere come va a finire."}]}
- ]},
- { k:"disgustato", n:"Disgustato", c:"#9CC069", d:"Qualcosa ti sembra sgradevole e vorresti allontanarlo.", s:[
-   {n:"Critico", d:"Giudichi male quello che qualcuno ha fatto.", t:[
-     {n:"Sprezzante", d:"Guardi qualcuno dall'alto in basso per come si comporta."},
-     {n:"Scettico", d:"Non ti fidi di quello che ti stanno dicendo."}]},
-   {n:"Nauseato", d:"Qualcosa ti fa venire il voltastomaco.", t:[
-     {n:"Schifato", d:"Vedi qualcosa di sporco o sgradevole e ti giri dall'altra parte."},
-     {n:"Respinto", d:"Senti il bisogno fisico di allontanarti da qualcosa."}]},
-   {n:"Stufo", d:"Ne hai abbastanza di una situazione che si ripete.", t:[
-     {n:"Saturo", d:"Hai sentito la stessa lamentela troppe volte."},
-     {n:"Insofferente", d:"Non sopporti più una persona o un'abitudine."}]},
-   {n:"Imbarazzato", d:"Ti senti a disagio per come appari agli altri.", t:[
-     {n:"Mortificato", d:"Hai fatto una brutta figura e vorresti sparire."},
-     {n:"Colpevole", d:"Hai fatto qualcosa che va contro i tuoi valori."}]}
- ]},
- { k:"forte", n:"Forte", c:"#E58BB5", d:"Ti senti capace e con l'energia per affrontare le cose.", s:[
-   {n:"Sicuro", d:"Sai cosa vuoi e come ottenerlo.", t:[
-     {n:"Determinato", d:"Hai preso una decisione e niente ti ferma."},
-     {n:"Coraggioso", d:"Hai paura, ma lo fai lo stesso."}]},
-   {n:"Apprezzato", d:"Gli altri riconoscono il tuo valore.", t:[
-     {n:"Stimato", d:"Ti chiedono un consiglio perché si fidano di te."},
-     {n:"Rispettato", d:"Le tue opinioni vengono ascoltate e considerate."}]},
-   {n:"Capace", d:"Senti di avere quello che serve per farcela.", t:[
-     {n:"Competente", d:"Sai fare bene il tuo lavoro e te ne rendi conto."},
-     {n:"Creativo", d:"Ti vengono idee nuove e hai voglia di metterle in pratica."}]},
-   {n:"Importante", d:"Senti che quello che fai conta per qualcuno.", t:[
-     {n:"Utile", d:"Hai aiutato qualcuno e hai fatto la differenza."},
-     {n:"Valorizzato", d:"Ti hanno affidato una responsabilità perché credono in te."}]}
- ]},
- { k:"calmo", n:"Calmo", c:"#62C2B6", d:"Sei tranquillo e non senti pressione.", s:[
-   {n:"Sereno", d:"Le cose sono in ordine e la mente è leggera.", t:[
-     {n:"Rilassato", d:"Il corpo è sciolto e non hai fretta."},
-     {n:"In pace", d:"Non hai conti in sospeso, né con gli altri né con te stesso."}]},
-   {n:"Protetto", d:"Senti che niente di brutto può raggiungerti.", t:[
-     {n:"Tranquillo", d:"Sei a casa con le persone giuste e stai bene."},
-     {n:"Accolto", d:"Puoi essere te stesso senza paura di essere giudicato."}]},
-   {n:"Riflessivo", d:"Hai voglia di pensare con calma alle cose.", t:[
-     {n:"Pensieroso", d:"Ripensi alla giornata senza agitarti."},
-     {n:"Consapevole", d:"Ti accorgi di cosa senti e di cosa ti serve."}]},
-   {n:"Affettuoso", d:"Senti calore verso qualcuno.", t:[
-     {n:"Amato", d:"Qualcuno ti fa sentire importante per quello che sei."},
-     {n:"In sintonia", d:"Con una persona vi capite senza bisogno di parole."}]}
- ]}
+ { k:"felice", n:"Felice", c:"#F4C247", d:"Ti senti bene e le cose vanno come speravi.",
+   lievi:[W("Appagato","Hai quello che ti serve e non desideri altro."),W("Contento","La giornata è andata bene e sei di buon umore."),W("A proprio agio","Sei con persone con cui puoi essere te stesso."),W("Divertito","Una battuta di un amico ti fa ridere di gusto."),W("Fiducioso","Domani hai un impegno importante e pensi di farcela."),W("Curioso","Scopri una cosa nuova e vuoi saperne di più.")],
+   intense:[W("Gioioso","Una bella notizia ti riempie e ti viene da sorridere."),W("Euforico","Sei così carico di gioia che non riesci a stare fermo."),W("Felicissimo","È successo proprio quello che speravi da tanto."),W("Entusiasta","Non vedi l'ora di iniziare un progetto che ti piace."),W("Grato","Qualcuno ti ha aiutato e vorresti ringraziarlo."),W("Commosso","Un gesto gentile ti tocca così tanto che ti si stringe la gola.")]},
+ { k:"triste", n:"Triste", c:"#6F95DB", d:"Hai perso qualcosa o qualcosa non è andato come volevi.",
+   lievi:[W("Malinconico","Ripensi a un periodo passato e ti manca un po'."),W("Giù","Sei di umore basso, anche senza un motivo preciso."),W("Deluso","Ti aspettavi qualcosa e non è arrivato."),W("Scoraggiato","Hai provato più volte e ti viene voglia di arrenderti."),W("Stanco","Ti senti senza energie, nel corpo e nella testa."),W("Piatto","Niente ti entusiasma e le giornate sembrano tutte uguali.")],
+   intense:[W("In lutto","Hai perso una persona o una cosa a cui tenevi molto."),W("Affranto","Il dolore è così forte che ti pesa in tutto il corpo."),W("Disperato","Ti sembra di non avere più vie d'uscita."),W("Senza speranza","Pensi che le cose non potranno migliorare."),W("Vuoto","Senti un vuoto dentro, come se mancasse qualcosa di importante."),W("Angosciato","Un peso al petto non ti lascia in pace.")]},
+ { k:"arrabbiato", n:"Arrabbiato", c:"#E06C5A", d:"Qualcosa ti sembra ingiusto o ti impedisce di fare quello che vuoi.",
+   lievi:[W("Infastidito","Qualcuno continua a interromperti mentre sei concentrato."),W("Irritato","Piccole cose ti danno fastidio più del solito."),W("Impaziente","Aspetti da tanto e le cose non si muovono."),W("Frustrato","Ti impegni e non vedi i risultati."),W("Seccato","Devi rifare una cosa per colpa di qualcun altro."),W("Indignato","Vedi un'ingiustizia e non riesci ad accettarla.")],
+   intense:[W("Furioso","La rabbia è così forte che fai fatica a controllarla."),W("In collera","Sei arrabbiato da tempo con qualcuno e non ti passa."),W("Tradito","Una persona di cui ti fidavi ti ha voltato le spalle."),W("Rabbioso","Senti l'impulso di urlare o di sbattere qualcosa."),W("Sprezzante","Guardi qualcuno dall'alto in basso per come si è comportato."),W("Amareggiato","Hai dato tanto e hai ricevuto poco in cambio.")]},
+ { k:"impaurito", n:"Impaurito", c:"#9C80DD", d:"Senti che qualcosa di brutto potrebbe succedere.",
+   lievi:[W("Inquieto","Senti che qualcosa non va, ma non sai bene cosa."),W("Nervoso","Prima di un incontro importante non riesci a stare fermo."),W("Apprensivo","Ti preoccupi per una persona cara che non è ancora tornata."),W("Cauto","Vai piano perché non sai cosa aspettarti."),W("Imbarazzato","Tutti ti guardano e vorresti sparire."),W("Teso","Hai le spalle rigide e la mascella serrata.")],
+   intense:[W("Ansioso","Continui a pensare a cosa potrebbe andare storto."),W("In panico","Il cuore batte forte e ti sembra di perdere il controllo."),W("Terrorizzato","La paura è così forte che ti blocca."),W("Sgomento","Una notizia ti lascia spaventato e senza parole."),W("Sopraffatto","Hai troppe cose addosso e non sai da dove iniziare."),W("Impotente","Vorresti fare qualcosa, ma senti di non poterci fare niente.")]},
+ { k:"sorpreso", n:"Sorpreso", c:"#4FB3C4", d:"È successo qualcosa che non ti aspettavi.",
+   lievi:[W("Trasalito","Un rumore improvviso ti fa sobbalzare."),W("Perplesso","Qualcuno ti dice una cosa che non ti torna."),W("Incuriosito","Una novità attira la tua attenzione."),W("Spiazzato","Ti dicono qualcosa e non sai come reagire.")],
+   intense:[W("Scioccato","È successa una cosa grave che non ti aspettavi."),W("Sbalordito","Vedi qualcosa di incredibile e resti a bocca aperta."),W("Stupefatto","Una cosa bellissima ti lascia senza parole."),W("Allibito","Non riesci a credere a come si è comportato qualcuno."),W("Disorientato","Le cose sono cambiate e non sai più come muoverti.")]},
+ { k:"disgustato", n:"Disgustato", c:"#82AE5E", d:"Qualcosa ti sembra sgradevole e vorresti allontanarlo.",
+   lievi:[W("A disagio","Ti trovi in un posto o con persone dove non ti senti bene."),W("Riluttante","Devi fare una cosa che non ti va per niente."),W("Respinto","Qualcosa di sgradevole ti fa fare un passo indietro."),W("Sdegnoso","Un comportamento scorretto ti fa storcere il naso."),W("Diffidente","Non ti fidi di quello che ti stanno dicendo.")],
+   intense:[W("Ripugnato","Vedi qualcosa di così sgradevole che devi girarti dall'altra parte."),W("Sconvolto","Scopri una cosa che va contro tutto ciò in cui credi."),W("Nauseato","Qualcosa ti fa venire il voltastomaco."),W("Mortificato","Hai fatto una brutta figura e vorresti sparire."),W("Disprezzo di sé","Ce l'hai con te stesso e ti giudichi molto duramente.")]},
+ { k:"calmo", n:"Calmo", c:"#66C2A0", d:"Sei tranquillo e non senti pressione.",
+   lievi:[W("Tranquillo","Sei a casa, tutto è in ordine e non hai fretta."),W("Stabile","Le cose cambiano intorno a te, ma tu resti in equilibrio."),W("Rilassato","Il corpo è sciolto e la mente è leggera."),W("Disteso","Dopo una passeggiata non senti più tensioni."),W("Imperturbato","Succede un imprevisto e tu resti calmo."),W("Riposato","Hai dormito bene e ti senti ricaricato.")],
+   intense:[W("In pace","Non hai conti in sospeso, né con gli altri né con te stesso."),W("Sereno","Guardi al futuro senza preoccupazioni."),W("Radicato","Sai chi sei e cosa conta per te."),W("Al sicuro","Senti che niente di brutto può raggiungerti."),W("Libero","Puoi scegliere cosa fare senza sentirti costretto."),W("Integro","Ti comporti secondo i tuoi valori e ti senti a posto.")]},
+ { k:"forte", n:"Forte", c:"#E08A4F", d:"Ti senti capace e con l'energia per affrontare le cose.",
+   lievi:[W("Capace","Sai di avere quello che serve per farcela."),W("Concentrato","Sei immerso in quello che fai e il tempo vola."),W("Determinato","Hai preso una decisione e niente ti ferma."),W("Disponibile","Hai energia e voglia di dare una mano."),W("Coinvolto","Ti senti parte di un progetto o di un gruppo."),W("Preparato","Hai studiato bene e ti senti pronto.")],
+   intense:[W("Sicuro di sé","Sai cosa vuoi e non hai paura di dirlo."),W("Potente","Senti di poter cambiare le cose."),W("Orgoglioso","Hai fatto qualcosa di cui vai fiero."),W("Energico","Ti senti pieno di forze e hai voglia di fare."),W("Coraggioso","Hai paura, ma lo fai lo stesso."),W("Inarrestabile","Le cose ti riescono una dopo l'altra e niente ti ferma.")]}
 ];
 
 const BISOGNI = {
@@ -417,17 +332,25 @@ const BISOGNI = {
   arrabbiato:["Spazio per calmarti","Essere ascoltato","Muoverti e sfogarti con il corpo","Chiarire con qualcuno","Rispetto","Riposo","Aiuto"],
   impaurito:["Sicurezza","Rassicurazione","Informazioni chiare","Qualcuno accanto","Un piano passo per passo","Respirare con calma"],
   sorpreso:["Tempo per capire","Più informazioni","Parlarne con qualcuno","Fermarti un attimo","Esplorare la novità"],
-  disgustato:["Allontanarti","Mettere un limite","Dire di no","Rispettare i tuoi valori","Cambiare aria","Perdonarti"],
+  disgustato:["Allontanarti","Mettere un limite","Dire di no","Rispettare i tuoi valori","Cambiare aria","Gentilezza verso te stesso"],
   forte:["Una nuova sfida","Riconoscimento","Condividerlo","Usare questa energia","Aiutare qualcuno"],
   calmo:["Conservare questo momento","Silenzio","Stare con chi ami","Continuare così","Prenderti cura di te"]
 };
+const AIUTO=["Parlarne con una persona di fiducia","Chiedere aiuto a un professionista"];
 const BISOGNI_PAROLA = {
   "Frustrato":["Riposo","Aiuto","Dividere il problema in passi piccoli","Una pausa","Essere ascoltato"],
   "Impaziente":["Sapere quanto manca","Una pausa","Pazienza con te stesso"],
-  "Bloccato":["Aiuto","Un punto di vista diverso","Riposo"],
-  "Solo":["Vicinanza","Chiamare qualcuno","Un abbraccio"],
-  "Colpevole":["Perdonarti","Rimediare","Parlarne con qualcuno"],
-  "Ansioso":["Sicurezza","Un piano passo per passo","Respirare con calma"]
+  "Stanco":["Riposo","Dormire","Delegare qualcosa"],
+  "Tradito":["Chiarire","Prendere distanza","Ritrovare fiducia"],
+  "Ansioso":["Sicurezza","Un piano passo per passo","Respirare con calma"],
+  "In panico":["Respirare lentamente","Un posto tranquillo","Qualcuno accanto"],
+  "Sopraffatto":["Fare una cosa alla volta","Aiuto","Togliere qualche impegno"],
+  "Impotente":["Aiuto","Un piccolo passo possibile","Qualcuno accanto"],
+  "Disperato":["Vicinanza"].concat(AIUTO),
+  "Senza speranza":["Vicinanza"].concat(AIUTO),
+  "Vuoto":["Vicinanza"].concat(AIUTO),
+  "Angosciato":["Rassicurazione"].concat(AIUTO),
+  "Disprezzo di sé":["Gentilezza verso te stesso"].concat(AIUTO)
 };
 const SOTTO = ["Stanchezza","Paura","Sentirmi non ascoltato","Sentirmi non apprezzato","Delusione","Tristezza","Sentirmi impotente","Un'ingiustizia","Troppe cose insieme","Fame o poco sonno"];
 const INT_LBL = ["","Appena","Poco","Medio","Forte","Molto"];
@@ -477,57 +400,66 @@ document.querySelectorAll("#themeSeg button").forEach(b=>b.onclick=()=>{ store(K
 /* =========================================================
    RUOTA
    ========================================================= */
-const R0=36, R1=124, R2=170, R3=210;
-const sel={f:null,s:null,t:null};
+const R0=34, R1=106, R2=160, R3=210;
+const sel={f:null,r:null,i:null}; // r: 2 = sfumature lievi, 3 = sfumature intense
 const NS="http://www.w3.org/2000/svg";
+const wordsOf=(f,r)=> r===2?f.lievi:f.intense;
 function pt(r,a){ const t=(a-90)*Math.PI/180; return [r*Math.cos(t), r*Math.sin(t)]; }
-function arcPath(r1,r2,a1,a2){
-  const g=0.6; a1+=g/ (r1/40+1); a2-=g/(r1/40+1);
+function arcPath(r1,r2,a1,a2,gap){
+  const g=gap==null?0.5:gap; a1+=g; a2-=g;
   const large=(a2-a1)>180?1:0;
   const [x1,y1]=pt(r2,a1),[x2,y2]=pt(r2,a2),[x3,y3]=pt(r1,a2),[x4,y4]=pt(r1,a1);
   return `M${x1} ${y1}A${r2} ${r2} 0 ${large} 1 ${x2} ${y2}L${x3} ${y3}A${r1} ${r1} 0 ${large} 0 ${x4} ${y4}Z`;
 }
 function el(tag,attrs,parent){ const e=document.createElementNS(NS,tag); for(const k in attrs) e.setAttribute(k,attrs[k]); if(parent) parent.appendChild(e); return e; }
-function label(g,text,r,a,size,radial){
+const fit=(text,len,max)=> Math.max(5.5, Math.min(max, len/(text.length*0.6)));
+function label(g,text,r,a,size,radial,weight){
   const [x,y]=pt(r,a); let rot;
   if(radial){ rot=a-90; if(a>180) rot+=180; }
   else { rot=a; if(a>90&&a<270) rot+=180; }
-  const t=el("text",{x:0,y:0,"font-size":size,"text-anchor":"middle","dominant-baseline":"central",transform:`translate(${x.toFixed(2)} ${y.toFixed(2)}) rotate(${rot.toFixed(2)})`},g);
+  const t=el("text",{x:0,y:0,"font-size":size.toFixed(1),"text-anchor":"middle","dominant-baseline":"central",transform:`translate(${x.toFixed(2)} ${y.toFixed(2)}) rotate(${rot.toFixed(2)})`},g);
+  if(weight) t.style.fontWeight=weight;
   t.textContent=text;
 }
 function drawWheel(){
   const svg=$("#wheel"); svg.innerHTML="";
   const dark=document.documentElement.dataset.theme==="dark";
+  const stroke=dark?"#ffffff":"#22252b";
   const g=el("g",{},svg);
-  // anelli vuoti di sfondo
-  el("circle",{cx:0,cy:0,r:(R1+R2)/2,fill:"none",stroke:dark?"#2a2f37":"#ebe7df","stroke-width":R2-R1-2},g);
-  el("circle",{cx:0,cy:0,r:(R2+R3)/2,fill:"none",stroke:dark?"#242830":"#f0ede7","stroke-width":R3-R2-2},g);
-  // anello 1
+  // anello 1: le famiglie
   FAMIGLIE.forEach((f,i)=>{
-    const a1=i*45,a2=a1+45;
-    const p=el("path",{d:arcPath(R0,R1,a1,a2),fill:f.c,role:"button","aria-label":f.n,tabindex:0},g);
-    if(sel.f!==null && sel.f!==i) p.setAttribute("opacity",".35");
-    if(sel.f===i) { p.setAttribute("stroke",dark?"#fff":"#22252b"); p.setAttribute("stroke-width","2.5"); }
+    const a1=i*45;
+    const p=el("path",{d:arcPath(R0,R1,a1,a1+45,0.4),fill:f.c,role:"button","aria-label":f.n,tabindex:0},g);
+    if(sel.f!==null && sel.f!==i) p.setAttribute("opacity",dark?".7":".4");
+    if(sel.f===i && sel.r===null){ p.setAttribute("stroke",stroke); p.setAttribute("stroke-width","2.5"); }
     p.addEventListener("click",()=>pick(i,null,null));
-    label(g,f.n,(R0+R1)/2+4,a1+22.5,14.5,true);
+    label(g,f.n,(R0+R1)/2+3,a1+22.5,fit(f.n,R1-R0-10,14.5),true,750);
   });
-  if(sel.f!==null){
+  if(sel.f===null){
+    // panoramica: tutte le sfumature di tutte le famiglie
+    FAMIGLIE.forEach((f,i)=>{
+      [2,3].forEach(r=>{
+        const ws=wordsOf(f,r), span=45/ws.length, ra=r===2?R1:R2, rb=r===2?R2:R3;
+        ws.forEach((w,j)=>{
+          const a1=i*45+j*span;
+          const p=el("path",{d:arcPath(ra,rb,a1,a1+span,0.25),fill:tint(f.c,r===2?.55:.28),role:"button","aria-label":w.n,tabindex:0},g);
+          p.addEventListener("click",()=>pick(i,r,j));
+          label(g,w.n,(ra+rb)/2,a1+span/2,Math.min(fit(w.n,rb-ra-6,9),span*Math.PI/180*ra*0.8),true);
+        });
+      });
+    });
+  } else {
+    // famiglia aperta: le sue sfumature occupano tutto il cerchio
     const f=FAMIGLIE[sel.f];
-    f.s.forEach((s,j)=>{
-      const a1=j*90,a2=a1+90;
-      const p=el("path",{d:arcPath(R1,R2,a1,a2),fill:tint(f.c,.32),role:"button","aria-label":s.n,tabindex:0},g);
-      if(sel.s!==null && sel.s!==j) p.setAttribute("opacity",".4");
-      if(sel.s===j && sel.t===null){ p.setAttribute("stroke",dark?"#fff":"#22252b"); p.setAttribute("stroke-width","2.5"); }
-      p.addEventListener("click",()=>pick(sel.f,j,null));
-      label(g,s.n,(R1+R2)/2,a1+45,16,false);
-      s.t.forEach((t,k)=>{
-        const b1=a1+k*45,b2=b1+45;
-        const q=el("path",{d:arcPath(R2,R3,b1,b2),fill:tint(f.c,.58),role:"button","aria-label":t.n,tabindex:0},g);
-        const on = sel.s===j && sel.t===k;
-        if(sel.s!==null && sel.s!==j) q.setAttribute("opacity",".4");
-        if(on){ q.setAttribute("stroke",dark?"#fff":"#22252b"); q.setAttribute("stroke-width","2.5"); }
-        q.addEventListener("click",()=>pick(sel.f,j,k));
-        label(g,t.n,(R2+R3)/2,b1+22.5,13.5,false);
+    [2,3].forEach(r=>{
+      const ws=wordsOf(f,r), span=360/ws.length, ra=r===2?R1:R2, rb=r===2?R2:R3, rm=(ra+rb)/2;
+      ws.forEach((w,j)=>{
+        const a1=j*span, on=sel.r===r && sel.i===j;
+        const p=el("path",{d:arcPath(ra,rb,a1,a1+span,0.6),fill:tint(f.c,r===2?.55:.28),role:"button","aria-label":w.n,tabindex:0},g);
+        if(sel.r!==null && !on) p.setAttribute("opacity",".55");
+        if(on){ p.setAttribute("stroke",stroke); p.setAttribute("stroke-width","2.5"); }
+        p.addEventListener("click",()=>pick(sel.f,r,j));
+        label(g,w.n,rm,a1+span/2,fit(w.n,span*Math.PI/180*rm*0.85,r===2?16:15),false,650);
       });
     });
   }
@@ -535,20 +467,18 @@ function drawWheel(){
   const c=el("circle",{cx:0,cy:0,r:R0-3,fill:dark?"#2a2f37":"#ffffff",stroke:dark?"#3a404a":"#e4e0d8",role:"button","aria-label":"Ricomincia"},g);
   c.style.cursor="pointer";
   c.addEventListener("click",resetWheel);
-  const ct=el("text",{x:0,y:0,"text-anchor":"middle","dominant-baseline":"central","font-size":sel.f===null?12:22},g);
+  const ct=el("text",{x:0,y:0,"text-anchor":"middle","dominant-baseline":"central","font-size":sel.f===null?11:22},g);
   ct.style.fill=dark?"#eceef1":"#22252b";
   ct.textContent=sel.f===null?"tocca":"↺";
 }
 function currentWord(){
   if(sel.f===null) return null;
   const f=FAMIGLIE[sel.f];
-  if(sel.s===null) return {fam:f, w:f, level:1, path:[f.n]};
-  const s=f.s[sel.s];
-  if(sel.t===null) return {fam:f, w:s, level:2, path:[f.n,s.n]};
-  const t=s.t[sel.t];
-  return {fam:f, w:t, level:3, path:[f.n,s.n,t.n]};
+  if(sel.r===null) return {fam:f, w:f, level:1, path:[f.n]};
+  const w=wordsOf(f,sel.r)[sel.i];
+  return {fam:f, w, level:sel.r, path:[f.n,w.n]};
 }
-function pick(f,s,t){ sel.f=f; sel.s=s; sel.t=t; drawWheel(); renderPanel(); }
+function pick(f,r,i){ sel.f=f; sel.r=r; sel.i=i; drawWheel(); renderPanel(); }
 function resetWheel(){ pick(null,null,null); }
 function renderPanel(){
   const cw=currentWord();
@@ -556,19 +486,20 @@ function renderPanel(){
   $("#panelWord").classList.toggle("hidden",!cw);
   if(!cw) return;
   $("#wDot").style.background=cw.fam.c;
-  $("#wFam").textContent=cw.path.join(" › ");
+  $("#wFam").textContent=cw.fam.n+(cw.level===2?" · sfumatura lieve":cw.level===3?" · sfumatura intensa":"");
   $("#wTitle").textContent=cw.w.n;
   $("#wDef").textContent=cw.w.d;
+  $("#childLabel").textContent = cw.level===1 ? "Vuoi essere più preciso? Scegli una sfumatura:" : "Le altre sfumature di "+cw.fam.n.toLowerCase()+":";
   const box=$("#childBtns"); box.innerHTML="";
-  let kids=[];
-  if(cw.level===1){ kids=cw.fam.s.map((s,j)=>({o:s,fn:()=>pick(sel.f,j,null),bg:tint(cw.fam.c,.32)})); $("#childLabel").textContent="Vuoi essere più preciso? Scegli una sfumatura:"; }
-  else if(cw.level===2){ kids=cw.w.t.map((t,k)=>({o:t,fn:()=>pick(sel.f,sel.s,k),bg:tint(cw.fam.c,.58)})); $("#childLabel").textContent="Ancora più preciso:"; }
-  else { const s=cw.fam.s[sel.s]; kids=s.t.map((t,k)=>({o:t,fn:()=>pick(sel.f,sel.s,k),bg:tint(cw.fam.c,.58),on:k===sel.t})); $("#childLabel").textContent="Le parole vicine:"; }
-  kids.forEach(x=>{
-    const b=document.createElement("button"); b.className="choice"+(x.on?" sel":""); b.style.background=x.bg;
-    b.innerHTML=esc(x.o.n)+"<small>"+esc(x.o.d)+"</small>";
-    b.onclick=()=>{ x.fn(); $("#wordPanel").scrollIntoView({behavior:"smooth",block:"start"}); };
-    box.appendChild(b);
+  [[2,"Più lievi"],[3,"Più intense"]].forEach(([r,t])=>{
+    const h=document.createElement("div"); h.className="grp"; h.textContent=t; box.appendChild(h);
+    wordsOf(cw.fam,r).forEach((w,i)=>{
+      const b=document.createElement("button"); const on=sel.r===r&&sel.i===i;
+      b.className="choice"+(on?" sel":""); b.style.background=tint(cw.fam.c,r===2?.55:.28);
+      b.innerHTML=esc(w.n)+"<small>"+esc(w.d)+"</small>";
+      b.onclick=()=>{ pick(sel.f,r,i); $("#wordPanel").scrollIntoView({behavior:"smooth",block:"start"}); };
+      box.appendChild(b);
+    });
   });
 }
 $("#btnReset").onclick=()=>{ resetWheel(); window.scrollTo({top:0,behavior:"smooth"}); };
@@ -594,12 +525,10 @@ $("#flowNext").onclick=()=>{
   if(cur==="senti" && !F.int){ toast("Scegli quanto è forte, da 1 a 5"); return; }
   if(F.step<steps.length-1){ F.step++; renderFlow(); } else saveEntry();
 };
-function setWordFromPath(path){
-  F.path=path; const f=F.fam;
-  if(path.length===1){ F.word=f.n; F.def=f.d; return; }
-  const s=f.s.find(x=>x.n===path[1]);
-  if(path.length===2){ F.word=s.n; F.def=s.d; return; }
-  const t=s.t.find(x=>x.n===path[2]); F.word=t.n; F.def=t.d;
+function setWord(r,i){
+  const f=F.fam;
+  if(r===null){ F.word=f.n; F.def=f.d; F.path=[f.n]; return; }
+  const w=wordsOf(f,r)[i]; F.word=w.n; F.def=w.d; F.path=[f.n,w.n];
 }
 function tagGroup(container, options, arr, onChange){
   container.innerHTML="";
@@ -630,19 +559,19 @@ function renderFlow(){
       <p class="muted" style="margin:0 0 10px">Bastano poche parole.</p>
       <textarea id="txtNota" maxlength="600" placeholder="Per esempio: in riunione nessuno ha considerato la mia proposta"></textarea>
       <div class="card" style="margin-top:14px"><h3>Forse una di queste parole è più precisa?</h3>
-      <p class="muted small" style="margin:-4px 0 10px">Tocca per cambiare la tua scelta.</p><div class="suggest" id="sugBox"></div></div>`;
+      <p class="muted small" style="margin:-4px 0 6px">Tocca per cambiare la tua scelta.</p><div id="sugBox"></div>
+      <div class="sug-def" id="sugDef" style="border-left:6px solid ${f.c}"><b>${esc(F.word)}</b>: ${esc(F.def)}</div></div>`;
     const ta=$("#txtNota"); ta.value=F.nota; ta.oninput=()=>F.nota=ta.value;
     const sb=$("#sugBox");
-    let sug=[];
-    if(F.path.length===1) f.s.forEach(s=>{ sug.push([f.n,s.n]); });
-    else { const s=f.s.find(x=>x.n===F.path[1]); s.t.forEach(t=>sug.push([f.n,s.n,t.n])); if(F.path.length===3) sug.unshift([f.n,s.n]); f.s.filter(x=>x!==s).forEach(x=>sug.push([f.n,x.n])); }
-    sug.forEach(p=>{
-      const s=f.s.find(x=>x.n===p[1]); const o = p.length===3 ? s.t.find(x=>x.n===p[2]) : s;
-      const b=document.createElement("button"); b.type="button"; b.style.background=tint(f.c,p.length===3?.58:.32);
-      if(o.n===F.word) b.classList.add("sel");
-      b.innerHTML=`<b>${esc(o.n)}</b><br>${esc(o.d)}`;
-      b.onclick=()=>{ setWordFromPath(p); renderFlow(); };
-      sb.appendChild(b);
+    [[2,"Più lievi"],[3,"Più intense"]].forEach(([r,t])=>{
+      const h=document.createElement("div"); h.className="grp"; h.textContent=t; sb.appendChild(h);
+      const row=document.createElement("div"); row.className="tags"; sb.appendChild(row);
+      wordsOf(f,r).forEach((w,i)=>{
+        const b=document.createElement("button"); b.type="button"; b.className="tag"; b.textContent=w.n;
+        b.style.background=tint(f.c,r===2?.55:.28); b.style.color="#1d2026"; b.style.borderColor=w.n===F.word?"var(--fg)":"transparent";
+        b.onclick=()=>{ setWord(r,i); const y=$("#flow").scrollTop; renderFlow(); $("#flow").scrollTop=y; };
+        row.appendChild(b);
+      });
     });
   }
   else if(cur==="sotto"){
