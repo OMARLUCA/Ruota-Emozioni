@@ -144,7 +144,7 @@ textarea:focus,input:focus{outline:2px solid var(--accent);outline-offset:1px}
 .stat .n{font-size:30px;font-weight:750;line-height:1.1}
 .stat .l{font-size:14px;color:var(--muted)}
 .hbar{display:flex;align-items:center;gap:10px;margin:8px 0;font-size:16px}
-.hbar .name{width:108px;flex:none;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hbar .name{width:42%;flex:none;line-height:1.25}
 .hbar .track{flex:1;height:14px;background:transparent;position:relative}
 .hbar .fill{height:14px;border-radius:0 4px 4px 0;min-width:4px}
 .hbar .val{width:34px;text-align:right;font-variant-numeric:tabular-nums;flex:none}
@@ -171,6 +171,10 @@ nav.tabs button.on{color:var(--fg);background:var(--soft)}
 .toast.on{opacity:1}
 label.lab{display:block;font-weight:650;margin:0 0 6px}
 .grp{grid-column:1/-1;font-size:15px;font-weight:700;color:var(--muted);margin:10px 0 6px;text-transform:uppercase;letter-spacing:.5px}
+.choice.comp{position:relative;padding-left:22px}
+.choice .cbar{position:absolute;left:8px;top:10px;bottom:10px;width:6px;border-radius:3px}
+.xbtn{border:none;background:transparent;font-size:16px;padding:6px;min-width:36px;min-height:36px;color:var(--muted)}
+.badge{display:inline-block;margin-top:6px;padding:4px 10px;border-radius:999px;background:var(--soft);font-size:14px;font-weight:650}
 .sug-def{margin-top:14px;padding:10px 12px;background:var(--soft);border-radius:12px;font-size:17px}
 </style>
 </head>
@@ -187,9 +191,14 @@ label.lab{display:block;font-weight:650;margin:0 0 6px}
 
   <!-- RUOTA -->
   <section id="view-ruota">
+    <div class="seg" style="margin-bottom:10px">
+      <button id="modeBase" class="on">Di base</button>
+      <button id="modeComp">Composte</button>
+    </div>
     <div class="wheel-box">
       <svg class="wheel" id="wheel" viewBox="-212 -212 424 424" role="img" aria-label="Ruota delle emozioni"></svg>
     </div>
+    <div id="compPanel" class="hidden" style="margin-top:10px"></div>
     <div class="card" id="wordPanel" style="margin-top:10px">
       <div id="panelEmpty">
         <p class="word-def" style="margin:0">Parti dal centro e vai verso l'esterno: più ti allontani dal centro, più l'emozione è intensa. Tocca una famiglia per aprirla.</p>
@@ -272,6 +281,12 @@ label.lab{display:block;font-weight:650;margin:0 0 6px}
       <button class="btn primary" id="flowNext">Avanti →</button>
     </div>
   </div>
+</div>
+
+<div class="flow hidden" id="picker" style="z-index:60" role="dialog" aria-modal="true">
+  <div class="flow-head"><button class="icon-btn" id="pickerX" aria-label="Chiudi">✕</button></div>
+  <div class="wrap" id="pickerBody"></div>
+  <div class="flow-foot" style="z-index:61"><div class="inner"><button class="btn" id="pickerBack">Annulla</button></div></div>
 </div>
 
 <nav class="tabs">
@@ -360,7 +375,7 @@ const INT_LBL = ["","Appena","Poco","Medio","Forte","Molto"];
    ========================================================= */
 const $ = s => document.querySelector(s);
 const esc = s => String(s==null?"":s).replace(/[&<>"']/g, c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const famByKey = k => FAMIGLIE.find(f=>f.k===k);
+const famByKey = k => k==="composta" ? {k:"composta",n:"Composta",c:"#A7A1C2"} : FAMIGLIE.find(f=>f.k===k);
 function mix(hex, other, p){ // p = quota di other
   const a=parseInt(hex.slice(1),16), b=parseInt(other.slice(1),16);
   const r=Math.round(((a>>16)&255)*(1-p)+((b>>16)&255)*p),
@@ -430,9 +445,11 @@ function drawWheel(){
   FAMIGLIE.forEach((f,i)=>{
     const a1=i*45;
     const p=el("path",{d:arcPath(R0,R1,a1,a1+45,0.4),fill:f.c,role:"button","aria-label":f.n,tabindex:0},g);
-    if(sel.f!==null && sel.f!==i) p.setAttribute("opacity",dark?".7":".4");
+    const dimC = mode==="comp" && selC!==null && !COMPOSTE[selC].comp.includes(f.k);
+    if((sel.f!==null && sel.f!==i) || dimC) p.setAttribute("opacity",dark?".55":".25");
+    if(mode==="comp" && selC!==null && !dimC){ p.setAttribute("stroke",stroke); p.setAttribute("stroke-width","2.5"); }
     if(sel.f===i && sel.r===null){ p.setAttribute("stroke",stroke); p.setAttribute("stroke-width","2.5"); }
-    p.addEventListener("click",()=>pick(i,null,null));
+    p.addEventListener("click",()=>{ if(mode==="comp") setMode("base"); pick(i,null,null); });
     label(g,f.n,(R0+R1)/2+3,a1+22.5,fit(f.n,R1-R0-10,14.5),true,750);
   });
   if(sel.f===null){
@@ -443,7 +460,8 @@ function drawWheel(){
         ws.forEach((w,j)=>{
           const a1=i*45+j*span;
           const p=el("path",{d:arcPath(ra,rb,a1,a1+span,0.25),fill:tint(f.c,r===2?.55:.28),role:"button","aria-label":w.n,tabindex:0},g);
-          p.addEventListener("click",()=>pick(i,r,j));
+          if(mode==="comp" && selC!==null && !COMPOSTE[selC].comp.includes(f.k)) p.setAttribute("opacity",dark?".45":".25");
+          p.addEventListener("click",()=>{ if(mode==="comp") setMode("base"); pick(i,r,j); });
           label(g,w.n,(ra+rb)/2,a1+span/2,Math.min(fit(w.n,rb-ra-6,9),span*Math.PI/180*ra*0.8),true);
         });
       });
@@ -466,10 +484,10 @@ function drawWheel(){
   // centro
   const c=el("circle",{cx:0,cy:0,r:R0-3,fill:dark?"#2a2f37":"#ffffff",stroke:dark?"#3a404a":"#e4e0d8",role:"button","aria-label":"Ricomincia"},g);
   c.style.cursor="pointer";
-  c.addEventListener("click",resetWheel);
-  const ct=el("text",{x:0,y:0,"text-anchor":"middle","dominant-baseline":"central","font-size":sel.f===null?11:22},g);
+  c.addEventListener("click",()=>{ if(mode==="comp"){ selC=null; drawWheel(); renderComp(); } else resetWheel(); });
+  const ct=el("text",{x:0,y:0,"text-anchor":"middle","dominant-baseline":"central","font-size":(sel.f===null && !(mode==="comp"&&selC!==null))?11:22},g);
   ct.style.fill=dark?"#eceef1":"#22252b";
-  ct.textContent=sel.f===null?"tocca":"↺";
+  ct.textContent=(sel.f===null && !(mode==="comp"&&selC!==null))?"tocca":"↺";
 }
 function currentWord(){
   if(sel.f===null) return null;
@@ -505,19 +523,145 @@ function renderPanel(){
 $("#btnReset").onclick=()=>{ resetWheel(); window.scrollTo({top:0,behavior:"smooth"}); };
 $("#btnUse").onclick=()=>startFlow();
 
+/* Emozioni composte: nascono dall'incontro di più famiglie */
+const C=(n,d,comp,sp,b)=>({n,d,comp,sp,b});
+const COMPOSTE = [
+  C("Gelosia","Hai paura che una persona importante ti venga portata via da qualcun altro.",["impaurito","arrabbiato","triste"],"Paura di perdere qualcuno, rabbia verso chi sembra minacciare il legame, tristezza o insicurezza.",["Rassicurazione","Parlarne con la persona","Fiducia","Sentirti importante","Calmarti prima di reagire"]),
+  C("Invidia","Qualcuno ha qualcosa che vorresti tu e ti fa stare male.",["triste","arrabbiato"],"Tristezza per quello che ti manca e rabbia perché ce l'ha un altro.",["Capire cosa desideri davvero","Riconoscere i tuoi traguardi","Un obiettivo concreto","Gentilezza verso te stesso"]),
+  C("Senso di colpa","Hai fatto qualcosa che ha ferito qualcuno o che va contro i tuoi valori.",["triste","impaurito","disgustato"],"Dispiacere per il danno, paura delle conseguenze e disagio verso te stesso.",["Rimediare","Chiedere scusa","Perdonarti","Parlarne con qualcuno"]),
+  C("Vergogna","Ti senti sbagliato agli occhi degli altri e vorresti nasconderti.",["impaurito","disgustato"],"Paura del giudizio degli altri e rifiuto verso una parte di te.",["Essere accolto","Gentilezza verso te stesso","Parlarne con una persona di fiducia","Tempo"]),
+  C("Rimorso","Ripensi a una cosa che hai fatto e vorresti tornare indietro.",["triste","disgustato"],"Tristezza per quello che è successo e disagio verso il tuo comportamento.",["Rimediare","Imparare per la prossima volta","Perdonarti"]),
+  C("Umiliazione","Ti hanno sminuito o messo in ridicolo davanti agli altri.",["arrabbiato","triste","impaurito"],"Rabbia per il torto subito, dolore e paura di come ti vedono gli altri.",["Rispetto","Prendere distanza","Parlarne con qualcuno","Ritrovare fiducia in te"]),
+  C("Risentimento","Ripensi a un torto subito e la rabbia torna su ogni volta.",["arrabbiato","triste"],"Rabbia che non si è sfogata e dispiacere che non è passato.",["Chiarire","Essere ascoltato","Lasciar andare","Mettere un limite"]),
+  C("Disprezzo","Senti che qualcuno vale poco per come si comporta.",["disgustato","arrabbiato"],"Rifiuto per un comportamento e rabbia verso chi lo ha avuto.",["Prendere distanza","Mettere un limite","Capire cosa ti ha ferito"]),
+  C("Solitudine","Vorresti qualcuno vicino e non c'è nessuno.",["triste","impaurito"],"Tristezza per la mancanza di legami e paura di restare solo.",["Vicinanza","Chiamare qualcuno","Un abbraccio","Uscire di casa"]),
+  C("Nostalgia","Ricordi un periodo bello che non c'è più.",["felice","triste"],"La gioia del ricordo insieme alla tristezza perché è passato.",["Ricordare con affetto","Ricontattare qualcuno","Creare nuovi bei momenti"]),
+  C("Speranza","Le cose sono difficili, ma vedi una possibilità che migliorino.",["felice","impaurito"],"Il desiderio che vada bene insieme al timore che non succeda.",["Un piano","Pazienza","Incoraggiamento"]),
+  C("Amore","Senti un legame profondo con una persona e vuoi il suo bene.",["felice","calmo","forte"],"Gioia di stare insieme, tranquillità e voglia di proteggere.",["Esprimerlo","Passare tempo insieme","Prenderti cura"]),
+  C("Ammirazione","Qualcuno fa una cosa straordinaria e vorresti somigliargli.",["felice","sorpreso"],"Gioia e stupore davanti a quello che ha fatto un altro.",["Dirglielo","Imparare da lui","Prenderlo come esempio"]),
+  C("Sollievo","Una preoccupazione è finita bene e ti senti leggero.",["calmo","sorpreso","felice"],"La calma che torna dopo la paura, con la sorpresa che sia andata bene.",["Goderti il momento","Riposare","Ringraziare qualcuno"])
+];
+const compColors = keys => keys.map(k=>(famByKey(k)||{c:"#999"}).c);
+const compNames = keys => keys.map(k=>(famByKey(k)||{n:k}).n).join(" + ");
+const compGrad = keys => { const cs=compColors(keys); return cs.length>1?`linear-gradient(180deg,${cs.join(",")})`:cs[0]; };
+let mode="base", selC=null;
+function setMode(m){
+  mode=m; $("#modeBase").classList.toggle("on",m==="base"); $("#modeComp").classList.toggle("on",m==="comp");
+  $("#wordPanel").classList.toggle("hidden",m!=="base"); $("#compPanel").classList.toggle("hidden",m!=="comp");
+  if(m==="comp"){ sel.f=null; sel.r=null; sel.i=null; }
+  drawWheel(); if(m==="base") renderPanel(); else renderComp();
+}
+function renderComp(){
+  const box=$("#compPanel"); let h="";
+  if(selC!==null){
+    const c=COMPOSTE[selC];
+    h+=`<div class="card" style="position:relative;overflow:hidden;padding-left:26px"><span class="cbar" style="position:absolute;left:0;top:0;bottom:0;width:8px;background:${compGrad(c.comp)}"></span>
+      <span class="chip">Emozione composta</span>
+      <p class="word-title" style="margin-top:10px">${esc(c.n)}</p>
+      <p class="word-def">${esc(c.d)}</p>
+      <div class="grp" style="margin-top:14px">Nasce da</div>
+      <div class="tags">${c.comp.map(k=>{const f=famByKey(k);return `<span class="chip" style="background:${tint(f.c,.45)};color:#1d2026"><span class="dot" style="background:${f.c}"></span>${esc(f.n)}</span>`;}).join("")}</div>
+      <p style="margin:10px 0 0">${esc(c.sp)}</p>
+      <div class="stack" style="margin-top:16px"><button class="btn primary" id="btnUseC">Sì, è questa. Continua →</button>
+      <button class="btn ghost" id="btnBackC">Torna all'elenco</button></div></div>`;
+  } else {
+    h+=`<div class="card"><p class="word-def" style="margin:0">Alcune emozioni nascono dall'incontro di più emozioni di base. Tocca una voce per vedere da cosa nasce: sulla ruota si illuminano le famiglie che la compongono.</p></div>`;
+  }
+  h+=`<div class="card"><div class="grp" style="margin-top:0">Emozioni composte</div><div class="choices">`+
+    COMPOSTE.map((c,i)=>`<button class="choice comp${i===selC?" sel":""}" data-i="${i}" style="background:var(--soft);color:var(--fg)">
+      <span class="cbar" style="background:${compGrad(c.comp)}"></span>${esc(c.n)}<small>${esc(compNames(c.comp))}</small></button>`).join("")+`</div></div>`;
+  box.innerHTML=h;
+  box.querySelectorAll("button.comp").forEach(b=>b.onclick=()=>{ selC=+b.dataset.i; drawWheel(); renderComp(); window.scrollTo({top:0,behavior:"smooth"}); });
+  if(selC!==null){ $("#btnUseC").onclick=()=>startFlowComp(COMPOSTE[selC]); $("#btnBackC").onclick=()=>{ selC=null; drawWheel(); renderComp(); }; }
+}
+$("#modeBase").onclick=()=>setMode("base");
+$("#modeComp").onclick=()=>setMode("comp");
+
+/* Emozioni contrastanti: più emozioni nello stesso momento */
+const POSITIVE=["felice","calmo","forte"], NEGATIVE=["triste","arrabbiato","impaurito","disgustato"];
+const COMP_VAL={"Speranza":"+","Amore":"+","Ammirazione":"+","Sollievo":"+"};
+function valenza(x){ // x = {famiglia, sfumatura}
+  if(x.famiglia==="composta") return COMP_VAL[x.sfumatura]||"-";
+  return POSITIVE.includes(x.famiglia)?"+":NEGATIVE.includes(x.famiglia)?"-":"0";
+}
+function isContrast(list){ const v=list.map(valenza); return v.includes("+") && v.includes("-"); }
+function mainOfF(){ return {famiglia:F.comp?"composta":F.fam.k, sfumatura:F.word, componenti:F.comp?F.comp.comp.slice():undefined}; }
+function colorOf(x){ return x.componenti&&x.componenti.length?compGrad(x.componenti):(famByKey(x.famiglia)||{c:"#999"}).c; }
+let PK=null; // stato del selettore: null | {f:null|indice|"comp"}
+function openPicker(){ PK={f:null}; renderPicker(); $("#picker").classList.remove("hidden"); }
+function closePicker(){ PK=null; $("#picker").classList.add("hidden"); }
+function addExtra(x){
+  const all=[mainOfF()].concat(F.extra);
+  if(all.some(y=>y.sfumatura===x.sfumatura)){ toast("L'hai già scelta"); return; }
+  F.extra.push(x); closePicker(); renderFlow();
+}
+function renderPicker(){
+  const box=$("#pickerBody"); let h="";
+  if(PK.f===null){
+    h+=`<p class="q" style="font-size:22px">Cos'altro senti?</p><p class="muted" style="margin:0 0 12px">Scegli la famiglia, poi la parola.</p><div class="choices">`;
+    FAMIGLIE.forEach((f,i)=>{ h+=`<button class="choice" data-f="${i}" style="background:${f.c}">${esc(f.n)}<small>${esc(f.d)}</small></button>`; });
+    h+=`<button class="choice" data-f="comp" style="background:var(--soft);color:var(--fg)">Composte<small>Gelosia, senso di colpa, speranza…</small></button></div>`;
+  } else if(PK.f==="comp"){
+    h+=`<p class="q" style="font-size:22px">Emozioni composte</p><div class="choices">`;
+    COMPOSTE.forEach((c,i)=>{ h+=`<button class="choice comp" data-c="${i}" style="background:var(--soft);color:var(--fg)"><span class="cbar" style="background:${compGrad(c.comp)}"></span>${esc(c.n)}<small>${esc(c.d)}</small></button>`; });
+    h+=`</div>`;
+  } else {
+    const f=FAMIGLIE[PK.f];
+    h+=`<p class="q" style="font-size:22px">${esc(f.n)}</p><div class="choices">
+      <button class="choice" data-w="fam" style="background:${f.c};grid-column:1/-1">Solo «${esc(f.n)}»<small>${esc(f.d)}</small></button>`;
+    [[2,"Più lievi"],[3,"Più intense"]].forEach(([r,t])=>{
+      h+=`<div class="grp">${t}</div>`;
+      wordsOf(f,r).forEach((w,i)=>{ h+=`<button class="choice" data-w="${r}-${i}" style="background:${tint(f.c,r===2?.55:.28)}">${esc(w.n)}<small>${esc(w.d)}</small></button>`; });
+    });
+    h+=`</div>`;
+  }
+  box.innerHTML=h;
+  $("#pickerBack").textContent = PK.f===null ? "Annulla" : "← Indietro";
+  box.querySelectorAll("[data-f]").forEach(b=>b.onclick=()=>{ PK.f=b.dataset.f==="comp"?"comp":+b.dataset.f; renderPicker(); $("#picker").scrollTop=0; });
+  box.querySelectorAll("[data-c]").forEach(b=>b.onclick=()=>{ const c=COMPOSTE[+b.dataset.c]; addExtra({famiglia:"composta",sfumatura:c.n,componenti:c.comp.slice()}); });
+  box.querySelectorAll("[data-w]").forEach(b=>b.onclick=()=>{
+    const f=FAMIGLIE[PK.f];
+    if(b.dataset.w==="fam") return addExtra({famiglia:f.k,sfumatura:f.n});
+    const [r,i]=b.dataset.w.split("-").map(Number); addExtra({famiglia:f.k,sfumatura:wordsOf(f,r)[i].n});
+  });
+}
+$("#pickerX").onclick=closePicker;
+$("#pickerBack").onclick=()=>{ if(PK.f===null) closePicker(); else { PK.f=null; renderPicker(); } };
+function extrasCard(){
+  const all=[mainOfF()].concat(F.extra);
+  let h=`<div class="card"><h3>Senti anche qualcos'altro?</h3>
+    <p class="muted small" style="margin:-4px 0 10px">A volte si provano più emozioni insieme, anche opposte. Puoi aggiungerne fino a due.</p>`;
+  if(F.extra.length){
+    h+=`<div class="tags">`+F.extra.map((x,i)=>`<span class="tag" style="display:inline-flex;align-items:center;gap:8px;border-color:transparent;background:var(--soft)">
+      <span class="dot" style="background:${colorOf(x)}"></span>${esc(x.sfumatura)}
+      <button type="button" class="xbtn" data-x="${i}" aria-label="Togli ${esc(x.sfumatura)}">✕</button></span>`).join("")+`</div>`;
+  }
+  if(F.extra.length<2) h+=`<button class="btn" id="btnAddExtra" style="margin-top:12px">+ Aggiungi un'emozione</button>`;
+  if(isContrast(all)) h+=`<div class="sug-def" style="border-left:6px solid var(--accent)"><b>Emozioni contrastanti.</b> Stai provando insieme emozioni piacevoli e spiacevoli: succede spesso nei momenti di cambiamento ed è normale.</div>`;
+  return h+`</div>`;
+}
+
 /* =========================================================
    PERCORSO GUIDATO
    ========================================================= */
 let F=null; // stato del percorso
-function needsSotto(){ return F.fam.k==="arrabbiato" || F.path.includes("Frustrato"); }
+function needsSotto(){
+  if(F.extra.some(x=>x.famiglia==="arrabbiato" || (x.componenti||[]).includes("arrabbiato"))) return true;
+  if(F.comp) return F.comp.comp.includes("arrabbiato"); return F.fam.k==="arrabbiato" || F.path.includes("Frustrato"); }
 function flowSteps(){ const s=["senti","perche"]; if(needsSotto()) s.push("sotto"); s.push("bisogno"); return s; }
 function startFlow(){
   const cw=currentWord(); if(!cw) return;
-  F={fam:cw.fam, path:cw.path.slice(), word:cw.w.n, def:cw.w.d, int:null, nota:"", sotto:[], bisogni:[], altroBisogno:"", step:0};
+  F={fam:cw.fam, path:cw.path.slice(), word:cw.w.n, def:cw.w.d, extra:[], int:null, nota:"", sotto:[], bisogni:[], altroBisogno:"", step:0};
   $("#flow").classList.remove("hidden"); document.body.style.overflow="hidden";
   renderFlow();
 }
-function closeFlow(){ $("#flow").classList.add("hidden"); document.body.style.overflow=""; F=null; }
+function setComp(c){ F.comp=c; F.fam=famByKey(c.comp[0]); F.word=c.n; F.def=c.d; F.path=["Composta",c.n]; }
+function startFlowComp(c){
+  F={extra:[], int:null, nota:"", sotto:[], bisogni:[], altroBisogno:"", step:0}; setComp(c);
+  $("#flow").classList.remove("hidden"); document.body.style.overflow="hidden";
+  renderFlow();
+}
+function closeFlow(){ if(PK) closePicker(); $("#flow").classList.add("hidden"); document.body.style.overflow=""; F=null; }
 $("#flowClose").onclick=()=>{ if(!F || confirm("Vuoi uscire senza salvare?")) closeFlow(); };
 $("#flowBack").onclick=()=>{ if(F.step===0) closeFlow(); else { F.step--; renderFlow(); } };
 $("#flowNext").onclick=()=>{
@@ -544,12 +688,16 @@ function renderFlow(){
   const body=$("#flowBody"); const f=F.fam;
   const qn = cur==="senti"?1 : cur==="perche"?2 : cur==="sotto"?"2b" : 3;
   const head=`<p class="muted small" style="margin:6px 0 0">Domanda ${qn==="2b"?"in più":qn+" di 3"}</p>`;
-  const wordCard=`<div class="card" style="border-left:8px solid ${f.c}">
+  const wordCard= F.comp ? `<div class="card" style="position:relative;overflow:hidden;padding-left:26px"><span style="position:absolute;left:0;top:0;bottom:0;width:8px;background:${compGrad(F.comp.comp)}"></span>
+      <span class="chip">Nasce da: ${esc(compNames(F.comp.comp))}</span>
+      <p class="word-title" style="margin-top:8px">${esc(F.word)}</p><p class="word-def">${esc(F.def)}</p></div>` : `<div class="card" style="border-left:8px solid ${f.c}">
       <span class="chip"><span class="dot" style="background:${f.c}"></span>${esc(F.path.join(" › "))}</span>
       <p class="word-title" style="margin-top:8px">${esc(F.word)}</p><p class="word-def">${esc(F.def)}</p></div>`;
   if(cur==="senti"){
     body.innerHTML=head+`<p class="q">Cosa senti?</p>`+wordCard+
-      `<div class="card"><h3>Quanto è forte, adesso?</h3><div class="intensity" id="intBox"></div></div>`;
+      `<div class="card"><h3>Quanto è forte, adesso?</h3><div class="intensity" id="intBox"></div></div>`+extrasCard();
+    const ba=$("#btnAddExtra"); if(ba) ba.onclick=openPicker;
+    body.querySelectorAll(".xbtn").forEach(b=>b.onclick=()=>{ F.extra.splice(+b.dataset.x,1); renderFlow(); });
     const ib=$("#intBox");
     for(let i=1;i<=5;i++){ const b=document.createElement("button"); b.type="button"; b.innerHTML=i+"<small>"+INT_LBL[i]+"</small>"; if(F.int===i) b.classList.add("sel");
       b.onclick=()=>{ F.int=i; ib.querySelectorAll("button").forEach(x=>x.classList.remove("sel")); b.classList.add("sel"); }; ib.appendChild(b); }
@@ -563,7 +711,15 @@ function renderFlow(){
       <div class="sug-def" id="sugDef" style="border-left:6px solid ${f.c}"><b>${esc(F.word)}</b>: ${esc(F.def)}</div></div>`;
     const ta=$("#txtNota"); ta.value=F.nota; ta.oninput=()=>F.nota=ta.value;
     const sb=$("#sugBox");
-    [[2,"Più lievi"],[3,"Più intense"]].forEach(([r,t])=>{
+    if(F.comp){
+      const h=document.createElement("div"); h.className="grp"; h.textContent="Altre emozioni composte"; sb.appendChild(h);
+      const row=document.createElement("div"); row.className="tags"; sb.appendChild(row);
+      COMPOSTE.forEach(c=>{
+        const b=document.createElement("button"); b.type="button"; b.className="tag"+(c===F.comp?" sel":""); b.textContent=c.n;
+        b.onclick=()=>{ setComp(c); const y=$("#flow").scrollTop; renderFlow(); $("#flow").scrollTop=y; };
+        row.appendChild(b);
+      });
+    } else [[2,"Più lievi"],[3,"Più intense"]].forEach(([r,t])=>{
       const h=document.createElement("div"); h.className="grp"; h.textContent=t; sb.appendChild(h);
       const row=document.createElement("div"); row.className="tags"; sb.appendChild(row);
       wordsOf(f,r).forEach((w,i)=>{
@@ -581,7 +737,10 @@ function renderFlow(){
     tagGroup($("#sottoBox"), SOTTO, F.sotto);
   }
   else if(cur==="bisogno"){
-    let opts=(BISOGNI_PAROLA[F.word]||[]).concat(BISOGNI[f.k]);
+    let opts=F.comp ? F.comp.b.slice() : (BISOGNI_PAROLA[F.word]||[]).concat(BISOGNI[f.k]);
+    F.extra.forEach(x=>{ const c=COMPOSTE.find(y=>y.n===x.sfumatura);
+      opts=opts.concat(x.famiglia==="composta"&&c ? c.b : (BISOGNI_PAROLA[x.sfumatura]||[]).concat((BISOGNI[x.famiglia]||[]).slice(0,3))); });
+    if(isContrast([mainOfF()].concat(F.extra))) opts=["Accettare di sentire entrambe le cose","Fare chiarezza scrivendo pro e contro"].concat(opts);
     opts=[...new Set(opts)];
     body.innerHTML=head+`<p class="q">Di cosa avresti bisogno adesso?</p>
       <p class="muted" style="margin:0 0 14px">Scegli una o più cose. Non serve averle subito: basta sapere cosa ti farebbe bene.</p>
@@ -598,10 +757,13 @@ function renderFlow(){
 function saveEntry(){
   const bis=F.bisogni.slice(); if(F.altroBisogno.trim()) bis.push(F.altroBisogno.trim());
   const e={ id: Date.now().toString(36)+Math.random().toString(36).slice(2,7), ts:new Date().toISOString(),
-    famiglia:F.fam.k, emozione:F.fam.n, sfumatura:F.word, percorso:F.path, intensita:F.int,
+    famiglia:F.comp?"composta":F.fam.k, emozione:F.comp?"Composta":F.fam.n, sfumatura:F.word, percorso:F.path, intensita:F.int,
+    componenti:F.comp?F.comp.comp.slice():undefined,
+    altre:F.extra.map(x=>({famiglia:x.famiglia,sfumatura:x.sfumatura,componenti:x.componenti})),
+    contrastanti:isContrast([mainOfF()].concat(F.extra)),
     nota:F.nota.trim(), sotto:needsSotto()?F.sotto.slice():[], bisogni:bis };
   const d=load(KEY_DIARIO,[]); d.push(e);
-  if(store(KEY_DIARIO,d)){ closeFlow(); resetWheel(); toast("Salvato nel diario"); show("diario"); }
+  if(store(KEY_DIARIO,d)){ closeFlow(); selC=null; resetWheel(); setMode("base"); toast("Salvato nel diario"); show("diario"); }
 }
 
 /* =========================================================
@@ -620,9 +782,10 @@ function renderDiary(){
     const extra=[];
     if(e.sotto&&e.sotto.length) extra.push("<b>Sotto:</b> "+esc(e.sotto.join(", ")));
     if(e.bisogni&&e.bisogni.length) extra.push("<b>Bisogno:</b> "+esc(e.bisogni.join(", ")));
-    html+=`<div class="card entry"><span class="bar" style="background:${f.c}"></span><div class="body">
-      <div class="w">${esc(e.sfumatura)}</div>
-      <div class="meta">${esc(fmtTime(dt))} · ${esc(f.n)} · ${pips(e.intensita)} ${e.intensita}/5</div>
+    html+=`<div class="card entry"><span class="bar" style="background:${(()=>{ const cl=x=>x.componenti&&x.componenti.length?compColors(x.componenti):[(famByKey(x.famiglia)||{c:"#999"}).c]; const cs=cl(e).concat(...(Array.isArray(e.altre)?e.altre:[]).map(cl)); return cs.length>1?`linear-gradient(180deg,${cs.join(",")})`:cs[0]; })()}"></span><div class="body">
+      <div class="w">${esc(e.sfumatura)}${Array.isArray(e.altre)&&e.altre.length?`<span style="font-weight:500"> + ${esc(e.altre.map(x=>x.sfumatura).join(" + "))}</span>`:""}</div>
+      ${e.contrastanti?`<span class="badge">Emozioni contrastanti</span>`:""}
+      <div class="meta">${esc(fmtTime(dt))} · ${esc((Array.isArray(e.componenti)&&e.componenti.length?"Composta ("+compNames(e.componenti)+")":f.n)+(Array.isArray(e.altre)?e.altre.map(x=>" + "+(x.famiglia==="composta"?"Composta":(famByKey(x.famiglia)||{n:x.famiglia}).n)).join(""):""))} · ${pips(e.intensita)} ${e.intensita}/5</div>
       ${e.nota?`<div class="note">${esc(e.nota)}</div>`:""}
       ${extra.length?`<div class="meta" style="margin-top:6px">${extra.join("<br>")}</div>`:""}
       </div><button class="del" data-id="${esc(e.id)}" aria-label="Elimina">Elimina</button></div>`;
@@ -694,13 +857,16 @@ function computeSummary(){
   const days=[]; for(let d=new Date(r.start); d<r.end; d.setDate(d.getDate()+1)) days.push(new Date(d));
   const byDay=days.map(d=>{ const k=dayKey(d); const x=es.filter(e=>dayKey(new Date(e.ts))===k); return {d, n:x.length, avg:x.length?x.reduce((s,e)=>s+e.intensita,0)/x.length:null}; });
   const avg=es.length?es.reduce((s,e)=>s+e.intensita,0)/es.length:0;
-  const fam=countBy(es,e=>e.famiglia);
-  const words=countBy(es,e=>e.sfumatura);
+  const altre=e=>Array.isArray(e.altre)?e.altre:[];
+  const fam=countBy(es,e=>[...new Set([e.famiglia].concat(altre(e).map(x=>x.famiglia)))]);
+  const words=countBy(es,e=>[e.sfumatura].concat(altre(e).map(x=>x.sfumatura)));
+  const contr=es.filter(e=>e.contrastanti);
+  const coppie=countBy(contr,e=>[[e.sfumatura].concat(altre(e).map(x=>x.sfumatura)).sort((a,b)=>a.localeCompare(b,"it")).join(" + ")]);
   const mom=MOMENTI.map(m=>[m, es.filter(e=>momento(new Date(e.ts).getHours())===m).length]);
   const momFam=MOMENTI.map(m=>{ const c=countBy(es.filter(e=>momento(new Date(e.ts).getHours())===m),e=>e.famiglia); return c.length?c[0][0]:null; });
   const sotto=countBy(es,e=>e.sotto||[]);
   const bis=countBy(es,e=>e.bisogni||[]);
-  return {r,es,byDay,avg,fam,words,mom,momFam,sotto,bis};
+  return {r,es,byDay,avg,fam,words,mom,momFam,sotto,bis,contr,coppie};
 }
 function hbars(rows,max,colorFn){
   return rows.map(([k,v])=>`<div class="hbar"><span class="name">${esc(k)}</span><span class="track"><span class="fill" style="display:block;width:${Math.max(3,v/max*100)}%;background:${colorFn(k)}"></span></span><span class="val">${v}</span></div>`).join("");
@@ -732,11 +898,12 @@ function renderSummary(){
     <div class="stat"><div class="n">${S.es.length}</div><div class="l">registrazioni</div></div>
     <div class="stat"><div class="n">${S.avg.toFixed(1).replace(".",",")}</div><div class="l">intensità media (1–5)</div></div>
   </div></div>`;
-  h+=`<div class="card"><h3>Emozioni più frequenti</h3>${hbars(S.fam.map(([k,v])=>[famName(k),v]),maxF,n=>famColor((FAMIGLIE.find(f=>f.n===n)||{}).k))}</div>`;
-  h+=`<div class="card"><h3>Sfumature più frequenti</h3>${hbars(S.words.slice(0,6),maxW,w=>{ const e=S.es.find(x=>x.sfumatura===w); return famColor(e&&e.famiglia); })}</div>`;
+  h+=`<div class="card"><h3>Emozioni più frequenti</h3>${hbars(S.fam.map(([k,v])=>[famName(k),v]),maxF,n=>famColor((FAMIGLIE.concat([famByKey("composta")]).find(f=>f.n===n)||{}).k))}</div>`;
+  h+=`<div class="card"><h3>Sfumature più frequenti</h3>${hbars(S.words.slice(0,6),maxW,w=>{ const f=FAMIGLIE.find(f=>f.n===w||f.lievi.concat(f.intense).some(x=>x.n===w)); if(f) return f.c; const c=COMPOSTE.find(c=>c.n===w); return c?compGrad(c.comp):"#999"; })}</div>`;
   h+=`<div class="card" style="position:relative"><h3>Andamento dell'intensità</h3><p class="muted small" style="margin:-4px 0 6px">Media di ogni giorno. Tocca il grafico per i dettagli.</p>${lineChart(S.byDay)}<div class="tip hidden" id="lineTip"></div></div>`;
   h+=`<div class="card"><h3>Momenti della giornata</h3>${S.mom.map(([m,v],i)=>`<div class="hbar"><span class="name">${m}</span><span class="track"><span class="fill" style="display:block;width:${v?Math.max(3,v/maxM*100):0}%;background:${S.momFam[i]?famColor(S.momFam[i]):"var(--line)"}"></span></span><span class="val">${v}</span></div>`).join("")}
     <p class="muted small" style="margin:8px 0 0">Il colore indica l'emozione più frequente in quel momento.</p></div>`;
+  if(S.contr.length) h+=`<div class="card"><h3>Emozioni contrastanti</h3><p style="margin:-4px 0 6px">${S.contr.length} ${S.contr.length===1?"volta":"volte"} su ${S.es.length} hai provato insieme emozioni piacevoli e spiacevoli.</p>${S.coppie.slice(0,5).map(([k,v])=>`<div class="hbar"><span style="flex:1">${esc(k)}</span><span class="val">${v}</span></div>`).join("")}</div>`;
   if(S.sotto.length) h+=`<div class="card"><h3>Cosa c'era sotto la rabbia</h3>${hbars(S.sotto.slice(0,5),S.sotto[0][1],()=>"var(--accent)")}</div>`;
   if(S.bis.length) h+=`<div class="card"><h3>Bisogni più frequenti</h3>${hbars(S.bis.slice(0,5),S.bis[0][1],()=>"var(--accent)")}</div>`;
   h+=`<div class="card stack"><button class="btn primary" id="btnPrep">Prepara riepilogo</button>
@@ -770,9 +937,11 @@ function buildText(S){
   L.push("");
   L.push("Emozioni principali:");
   S.fam.slice(0,4).forEach(([k,v])=>{
-    const w=countBy(S.es.filter(e=>e.famiglia===k),e=>e.sfumatura).slice(0,3).map(x=>x[0].toLowerCase());
-    const avg=S.es.filter(e=>e.famiglia===k).reduce((s,e)=>s+e.intensita,0)/v;
-    L.push("• "+famName(k)+": "+v+" volte ("+pct(v)+"), intensità media "+avg.toFixed(1).replace(".",",")+(w.length?" — soprattutto "+w.join(", "):""));
+    const items=e=>[{famiglia:e.famiglia,sfumatura:e.sfumatura}].concat(Array.isArray(e.altre)?e.altre:[]);
+    const sub=S.es.filter(e=>items(e).some(x=>x.famiglia===k));
+    const w=countBy(sub,e=>items(e).filter(x=>x.famiglia===k).map(x=>x.sfumatura)).slice(0,3).map(x=>x[0].toLowerCase());
+    const avg=sub.reduce((s,e)=>s+e.intensita,0)/Math.max(1,sub.length);
+    L.push("• "+(k==="composta"?"Emozioni composte":famName(k))+": "+v+(v===1?" volta (":" volte (")+pct(v)+"), intensità media "+avg.toFixed(1).replace(".",",")+(w.length?" — soprattutto "+w.join(", "):""));
   });
   const momTop=S.mom.filter(m=>m[1]).sort((a,b)=>b[1]-a[1]);
   if(momTop.length){ L.push(""); L.push("Momenti della giornata: "+momTop.map(([m,v])=>m.toLowerCase()+" "+v).join(", ")+"."); }
@@ -781,13 +950,14 @@ function buildText(S){
     const hi=days.reduce((a,b)=>b.avg>a.avg?b:a), lo=days.reduce((a,b)=>b.avg<a.avg?b:a);
     if(hi.avg!==lo.avg) L.push("Giorno più intenso: "+GIORNI[hi.d.getDay()]+" "+hi.d.getDate()+" (media "+hi.avg.toFixed(1).replace(".",",")+"). Più leggero: "+GIORNI[lo.d.getDay()]+" "+lo.d.getDate()+" (media "+lo.avg.toFixed(1).replace(".",",")+").");
   }
+  if(S.contr.length){ L.push(""); L.push("Emozioni contrastanti: "+S.contr.length+(S.contr.length===1?" volta":" volte")+" (più frequenti: "+S.coppie.slice(0,3).map(x=>x[0].toLowerCase()).join("; ")+")."); }
   if(S.sotto.length){ L.push(""); L.push("Sotto la rabbia c'era spesso: "+S.sotto.slice(0,4).map(x=>x[0].toLowerCase()).join(", ")+"."); }
   if(S.bis.length){ L.push("Bisogni più ricorrenti: "+S.bis.slice(0,4).map(x=>x[0].toLowerCase()).join(", ")+"."); }
   const notes=S.es.filter(e=>e.nota).slice().sort((a,b)=> (b.intensita-a.intensita) || (b.nota.length-a.nota.length)).slice(0,5)
     .sort((a,b)=>a.ts.localeCompare(b.ts));
   if(notes.length){
     L.push(""); L.push("Note più significative:");
-    notes.forEach(e=>{ const d=new Date(e.ts); L.push("• "+GIORNI[d.getDay()]+" "+d.getDate()+" "+MESI[d.getMonth()]+", "+fmtTime(d)+" — "+e.sfumatura+" ("+e.intensita+"/5): “"+e.nota.replace(/\s+/g," ")+"”"); });
+    notes.forEach(e=>{ const d=new Date(e.ts); L.push("• "+GIORNI[d.getDay()]+" "+d.getDate()+" "+MESI[d.getMonth()]+", "+fmtTime(d)+" — "+[e.sfumatura].concat((Array.isArray(e.altre)?e.altre:[]).map(x=>x.sfumatura.toLowerCase())).join(" + ")+" ("+e.intensita+"/5): “"+e.nota.replace(/\s+/g," ")+"”"); });
   }
   return L.join("\n");
 }
